@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WishOS - แชทกับวิช</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt, Sarabun & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #030712;
+            background-image:
+                radial-gradient(circle at 50% 15%, rgba(14, 165, 233, 0.22) 0%, transparent 55%),
+                radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.18) 0%, transparent 50%),
+                linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .font-sarabun {
+            font-family: 'Sarabun', 'Prompt', sans-serif;
+        }
+
+        /* กรอบโทรศัพท์มือถือ Glassmorphic Midnight Navy */
+        .phone-shell {
+            width: 100%;
+            max-width: 430px;
+            height: 100dvh;
+            max-height: 880px;
+            background: linear-gradient(180deg, rgba(13, 21, 46, 0.94) 0%, rgba(7, 12, 28, 0.98) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 480px) {
+            .phone-shell {
+                height: 92dvh;
+                border-radius: 38px;
+                border: 2px solid rgba(56, 189, 248, 0.35);
+                box-shadow:
+                    0 0 0 6px #060a17,
+                    0 0 0 8px rgba(30, 58, 138, 0.55),
+                    0 25px 60px rgba(0, 0, 0, 0.85);
+            }
+        }
+
+        /* บังคับ Pixel Art คมกริบ */
+        canvas.pixel-art {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* กล่องข้อความแชท */
+        .bubble-wish {
+            background: linear-gradient(145deg, #162347 0%, #101a36 100%);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            border-radius: 18px 18px 18px 4px;
+            box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
+        }
+
+        .bubble-tui {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border: 1px solid rgba(186, 230, 253, 0.4);
+            border-radius: 18px 18px 4px 18px;
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25);
+        }
+
+        /* Custom Scrollbar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .chat-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.28);
+            border-radius: 9999px;
+        }
+
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+            40% { transform: translateY(-4px); opacity: 1; }
+        }
+        .typing-dot:nth-child(1) { animation: dotBounce 1.2s infinite 0s; }
+        .typing-dot:nth-child(2) { animation: dotBounce 1.2s infinite 0.2s; }
+        .typing-dot:nth-child(3) { animation: dotBounce 1.2s infinite 0.4s; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-anim {
+            animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes eqBar {
+            0%, 100% { height: 22%; }
+            50% { height: 95%; }
+        }
+        .eq-playing .eq-bar-1 { animation: eqBar 0.65s ease-in-out infinite 0.0s; }
+        .eq-playing .eq-bar-2 { animation: eqBar 0.52s ease-in-out infinite 0.15s; }
+        .eq-playing .eq-bar-3 { animation: eqBar 0.74s ease-in-out infinite 0.3s; }
+        .eq-playing .eq-bar-4 { animation: eqBar 0.58s ease-in-out infinite 0.1s; }
+        .eq-playing .eq-bar-5 { animation: eqBar 0.68s ease-in-out infinite 0.25s; }
+    </style>
+</head>
+<body>
+
+    <!-- ===================================================================== -->
+    <!-- VIRTUAL PHONE CONTAINER (WishOS)                                      -->
+    <!-- ===================================================================== -->
+    <div class="phone-shell">
+
+        <!-- 1. TOP STATUS BAR (นาฬิกาจริง + สัญญาณ + แบตเตอรี่ + ปุ่มลัด AI Key) -->
+        <header class="px-5 pt-3 pb-2 flex items-center justify-between text-[11px] font-mono-tech text-slate-300 shrink-0 select-none z-20">
+            <div class="flex items-center gap-2">
+                <span id="live-clock" class="font-bold text-white tracking-wider">21:26</span>
+                <span class="text-sky-400 text-[10px]">WishOS v2.5</span>
+            </div>
+
+            <!-- ปุ่มลัดสถานะ AI Mode (กดเปิดหน้าตั้งค่า API Key ได้ทันที) -->
+            <button type="button" onclick="openApiModal()"
+                class="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 border border-sky-400/40 px-2.5 py-0.5 rounded-full text-[10px] transition cursor-pointer">
+                <span id="ai-mode-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="ai-mode-badge" class="text-sky-200 font-semibold">Smart Persona</span>
+                <span class="text-amber-300">⚙️</span>
+            </button>
+
+            <div class="flex items-center gap-1.5 text-slate-300">
+                <span class="text-[10px]">5G</span>
+                <div class="w-5 h-2.5 border border-slate-400 rounded-[3px] p-[1px] flex items-center">
+                    <div class="w-4/5 h-full bg-emerald-400 rounded-[1px]"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. DYNAMIC CONTENT VIEWPORT -->
+        <main class="flex-1 overflow-hidden relative flex flex-col">
+
+            <!-- ============================================================= -->
+            <!-- VIEW A: HOME SCREEN (หน้าจอหลักของมือถือของขวัญสำหรับตุ้ย)     -->
+            <!-- ============================================================= -->
+            <section id="view-home" class="h-full flex flex-col justify-between p-5 overflow-y-auto no-scrollbar">
+                <!-- การ์ดโปรไฟล์ & Pixel Art ของวิช -->
+                <div class="bg-slate-900/75 border border-sky-400/30 rounded-3xl p-4 shadow-lg backdrop-blur-md">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-20 h-20 rounded-2xl bg-slate-950 border-2 border-sky-400/60 overflow-hidden shrink-0 shadow-inner">
+                            <canvas id="canvas-home-avatar" width="64" height="64" class="pixel-art w-full h-full block"></canvas>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <h1 class="text-base font-bold text-white truncate">วิช (Wish)</h1>
+                                <span class="bg-sky-500/20 border border-sky-400/50 text-sky-300 font-mono-tech text-[10px] px-1.5 py-0.2 rounded">INTJ-A</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-0.5">วิศวะโทรคมนาคม ปี 3 • แฟนของ <strong class="text-amber-300">ตุ้ย</strong></p>
+                            <p id="home-greeting-banner" class="text-[11px] font-sarabun text-sky-200/90 mt-1.5 bg-slate-950/70 px-2.5 py-1 rounded-lg border border-slate-800">
+                                “กำลังเช็กสัญญาณ... ทักมาใน WishChat ได้เลยนะตุ้ย”
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- หลอดวัดอาการเสียอาการของวิช -->
+                    <div class="mt-3.5 pt-3 border-t border-slate-800">
+                        <div class="flex items-center justify-between text-[11px] mb-1">
+                            <span class="text-rose-300 font-semibold">😳 ระดับอาการเสียอาการ (System Overheat)</span>
+                            <span id="home-blush-val" class="font-mono-tech font-bold text-amber-300">15%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                            <div id="home-blush-bar" class="h-full bg-gradient-to-r from-sky-400 via-pink-400 to-rose-500 transition-all duration-500" style="width: 15%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ไอคอนแอปหลักทั้ง 4 แอป + ปุ่มตั้งค่า API -->
+                <div class="my-auto py-4">
+                    <div class="text-[11px] font-mono-tech text-slate-400 uppercase tracking-wider mb-3 px-1">
+                        Applications • แตะเพื่อเปิดใช้งาน
+                    </div>
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <!-- App 1: WishChat -->
+                        <button type="button" onclick="switchView('chat')"
+                            class="group bg-slate-900/80 hover:bg-slate-800/90 active:scale-95 border border-sky-400/35 hover:border-sky-300 rounded-3xl p-4 text-left transition flex flex-col justify-between h-32 relative overflow-hidden cursor-pointer shadow-md">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-2xl shadow-lg">
+                                💬
+                            </div>
+                            <span class="absolute top-3.5 right-3.5 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">
+                                Online
+                            </span>
+                            <div>
+                                <div class="font-bold text-sm text-white group-hover:text-sky-200">WishChat</div>
+                                <div class="text-[11px] text-slate-400">แชทคุยกับวิช 24 ชม.</div>
+                            </div>
+                        </button>
+
+                        <!-- App 2: Secret Notes -->
+                        <button type="button" onclick="switchView('notes')"
+                            class="group bg-slate-900/80 hover:bg-slate-800/90 active:scale-95 border border-amber-400/35 hover:border-amber-300 rounded-3xl p-4 text-left transition flex flex-col justify-between h-32 relative overflow-hidden cursor-pointer shadow-md">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-2xl shadow-lg">
+                                📒
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-white group-hover:text-amber-200">บันทึกของวิช</div>
+                                <div class="text-[11px] text-slate-400">ไฟล์วิเคราะห์ตัวแปร “ตุ้ย”</div>
+                            </div>
+                        </button>
+
+                        <!-- App 3: R&B Player -->
+                        <button type="button" onclick="switchView('music')"
+                            class="group bg-slate-900/80 hover:bg-slate-800/90 active:scale-95 border border-indigo-400/35 hover:border-indigo-300 rounded-3xl p-4 text-left transition flex flex-col justify-between h-32 relative overflow-hidden cursor-pointer shadow-md">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-2xl shadow-lg">
+                                🎧
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-white group-hover:text-indigo-200">R&amp;B Player</div>
+                                <div class="text-[11px] text-slate-400">เพลงโปรดเวลาคิดถึงตุ้ย</div>
+                            </div>
+                        </button>
+
+                        <!-- App 4: Gift Vault -->
+                        <button type="button" onclick="switchView('gift')"
+                            class="group bg-slate-900/80 hover:bg-slate-800/90 active:scale-95 border border-rose-400/35 hover:border-rose-300 rounded-3xl p-4 text-left transition flex flex-col justify-between h-32 relative overflow-hidden cursor-pointer shadow-md">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center text-2xl shadow-lg">
+                                🎁
+                            </div>
+                            <span id="home-gift-badge" class="absolute top-3.5 right-3.5 bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                🔒 100%
+                            </span>
+                            <div>
+                                <div class="font-bold text-sm text-white group-hover:text-rose-200">กล่องของขวัญ</div>
+                                <div class="text-[11px] text-slate-400">ซองจดหมายลับถึงตุ้ย</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- แถบตั้งค่า Gemini API Key ด้านล่างหน้าจอหลัก -->
+                <button type="button" onclick="openApiModal()"
+                    class="w-full bg-slate-900/90 hover:bg-slate-800 border border-sky-400/40 rounded-2xl p-3 flex items-center justify-between text-left transition cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-lg">🔑</span>
+                        <div>
+                            <div class="text-xs font-bold text-sky-200">ตั้งค่า Gemini API Key (เลือกใส่ได้)</div>
+                            <div id="home-api-subtext" class="text-[11px] text-slate-400">ตอนนี้ใช้โหมด Smart Persona ฟรี 100%</div>
+                        </div>
+                    </div>
+                    <span class="text-xs text-amber-300 font-semibold px-2 py-1 bg-slate-950 rounded-lg border border-slate-800">ตั้งค่า</span>
+                </button>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- VIEW B: WISHCHAT (แอปแชทคุยกับวิช + Pixel Art + Blush Meter)  -->
+            <!-- ============================================================= -->
+            <section id="view-chat" class="hidden h-full flex flex-col overflow-hidden">
+                <!-- Header ห้องแชท -->
+                <div class="px-4 py-2.5 bg-slate-900/90 border-b border-sky-400/25 flex items-center gap-3 shrink-0">
+                    <button type="button" onclick="switchView('home')"
+                        class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200 text-sm cursor-pointer shrink-0">
+                        ←
+                    </button>
+
+                    <!-- Pixel Art Portrait ของวิชที่เปลี่ยนสีหน้าตามความเขิน -->
+                    <div class="w-11 h-11 rounded-2xl bg-slate-950 border border-sky-400/60 overflow-hidden shrink-0 relative">
+                        <canvas id="canvas-chat-avatar" width="64" height="64" class="pixel-art w-full h-full block"></canvas>
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-sm text-white">วิช (Wish)</span>
+                            <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 rounded font-mono-tech">INTJ-A</span>
+                        </div>
+                        <div id="chat-status-line" class="text-[11px] text-emerald-400 truncate">
+                            ● ออนไลน์ • ใส่หูฟัง Sony WH-1000XM5
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="resetChatConversation()" title="เริ่มบทสนทนาใหม่"
+                        class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl border border-slate-700 cursor-pointer shrink-0">
+                        ล้างแชท
+                    </button>
+                </div>
+
+                <!-- หลอดวัดอาการเสียอาการของวิชแบบย่อ -->
+                <div class="px-4 py-1.5 bg-slate-950/85 border-b border-slate-800/90 flex items-center gap-2.5 shrink-0">
+                    <span class="text-[10px] font-semibold text-rose-300 whitespace-nowrap">😳 อาการเสียอาการ:</span>
+                    <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="chat-blush-bar" class="h-full bg-gradient-to-r from-sky-400 via-pink-400 to-rose-500 transition-all duration-500" style="width: 15%"></div>
+                    </div>
+                    <span id="chat-blush-val" class="text-[10px] font-mono-tech font-bold text-amber-300 w-8 text-right">15%</span>
+                </div>
+
+                <!-- พื้นที่ข้อความแชท -->
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 chat-scroll font-sarabun">
+                    <!-- ข้อความจะถูกเติมด้วย JS -->
+                </div>
+
+                <!-- แถบสถานะกำลังพิมพ์ (Typing Indicator) -->
+                <div id="chat-typing" class="hidden px-4 py-1.5 text-xs text-sky-300 flex items-center gap-2 shrink-0">
+                    <span class="font-medium">วิชกำลังประมวลผลคำตอบ</span>
+                    <span class="flex gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 typing-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 typing-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 typing-dot"></span>
+                    </span>
+                </div>
+
+                <!-- ปุ่มข้อความด่วนสำหรับมือถือ (Quick Replies) -->
+                <div class="px-3 py-2 bg-slate-950/80 border-t border-slate-800/80 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                    <button type="button" onclick="sendQuickReply('มอนิ่งวิช ☀️ วันนี้เป็นไงบ้าง?')"
+                        class="whitespace-nowrap bg-slate-900 hover:bg-slate-800 border border-sky-400/35 text-sky-200 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                        ☀️ มอนิ่งวิช
+                    </button>
+                    <button type="button" onclick="sendQuickReply('วิชหล่อและเก่งที่สุดในโลกเลย 💙')"
+                        class="whitespace-nowrap bg-slate-900 hover:bg-slate-800 border border-rose-400/40 text-rose-200 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                        😳 ชมว่าหล่อ/เก่ง
+                    </button>
+                    <button type="button" onclick="sendQuickReply('กินข้าวหรือยัง? อย่ากินแต่ข้าวโอ๊ตกับกาแฟดำนะ')"
+                        class="whitespace-nowrap bg-slate-900 hover:bg-slate-800 border border-amber-400/35 text-amber-200 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                        ☕ ถามเรื่องข้าว/กาแฟ
+                    </button>
+                    <button type="button" onclick="sendQuickReply('บ่นเรื่องแล็บหรือเขียนโค้ด C++ ให้ฟังหน่อย')"
+                        class="whitespace-nowrap bg-slate-900 hover:bg-slate-800 border border-indigo-400/35 text-indigo-200 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                        💻 ถามเรื่องแล็บ/โค้ด
+                    </button>
+                    <button type="button" onclick="sendQuickReply('คิดถึงวิชจัง ขอกำลังใจหน่อย 🥺')"
+                        class="whitespace-nowrap bg-slate-900 hover:bg-slate-800 border border-emerald-400/35 text-emerald-200 text-xs px-3 py-1.5 rounded-full cursor-pointer transition">
+                        🥺 คิดถึงนะ
+                    </button>
+                </div>
+
+                <!-- ช่องพิมพ์ข้อความ -->
+                <form onsubmit="handleChatSubmit(event)" class="p-3 bg-slate-900/95 border-t border-sky-400/25 flex items-center gap-2 shrink-0">
+                    <input id="chat-input" type="text" autocomplete="off" placeholder="พิมพ์ข้อความคุยกับวิช..."
+                        class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 outline-none rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500">
+                    <button type="submit"
+                        class="bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 active:scale-95 text-white font-bold px-4 py-2.5 rounded-2xl text-sm shadow cursor-pointer transition shrink-0">
+                        ส่ง
+                    </button>
+                </form>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- VIEW C: SECRET NOTES (บันทึกวิเคราะห์ตัวแปรที่ชื่อ "ตุ้ย")    -->
+            <!-- ============================================================= -->
+            <section id="view-notes" class="hidden h-full flex flex-col overflow-hidden">
+                <div class="px-4 py-3 bg-slate-900/90 border-b border-amber-400/25 flex items-center gap-3 shrink-0">
+                    <button type="button" onclick="switchView('home')"
+                        class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200 text-sm cursor-pointer">
+                        ←
+                    </button>
+                    <div>
+                        <h2 class="font-bold text-sm text-amber-300">📒 บันทึกความลับของวิช (Encrypted Notes)</h2>
+                        <p class="text-[11px] text-slate-400">บันทึกส่วนตัวที่วิชไม่เคยให้ใครอ่าน</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 space-y-3 chat-scroll font-sarabun">
+                    <div class="bg-slate-900/85 border border-amber-400/35 rounded-2xl p-4">
+                        <div class="flex items-center justify-between text-[11px] font-mono-tech text-amber-300 mb-1.5">
+                            <span>LOG_01 // SYSTEM_EXCEPTION</span>
+                            <span>PRIORITY: CRITICAL</span>
+                        </div>
+                        <h3 class="font-bold text-white text-sm mb-1">เรื่อง: ตัวแปรที่ชื่อ “ตุ้ย”</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            “ปกติชีวิตเราออกแบบทุกอย่างให้เป็นระเบียบ ตัด Noise ออกทั้งหมดและไม่ชอบให้ใครมาแทรกตารางเวลา... แต่พอเป็นตุ้ย ระบบตรรกะทั้งหมดกลับยอมยกเว้นให้เฉยเลย ต่อให้วันนั้นจะเหนื่อยจากแล็บหรือแก้บั๊ก C++ มาทั้งวัน แค่เห็นข้อความจากตุ้ยก็เหมือนได้รีบูตพลังงานใหม่”
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900/85 border border-sky-400/35 rounded-2xl p-4">
+                        <div class="flex items-center justify-between text-[11px] font-mono-tech text-sky-300 mb-1.5">
+                            <span>LOG_02 // DAILY_REMINDER</span>
+                            <span>AUTO-SYNC</span>
+                        </div>
+                        <h3 class="font-bold text-white text-sm mb-1">สิ่งที่ต้องคอยเช็กเวลาคุยกับตุ้ย</h3>
+                        <ul class="text-xs sm:text-sm text-slate-300 space-y-1 list-disc list-inside">
+                            <li>คอยถามว่ากินข้าวตรงเวลาหรือยัง ห้ามนอนดึกเกินไป</li>
+                            <li>เวลาตุ้ยชมตรงๆ ต้องพยายามเก็บอาการไว้ (ถึงแม้ในใจจะเขินจน CPU ร้อนไปแล้วก็ตาม)</li>
+                            <li>ถ้าตุ้ยเหนื่อยหรือเครียด ให้รับฟังและอยู่ข้างๆ เสมอ</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-900/85 border border-rose-400/35 rounded-2xl p-4">
+                        <div class="flex items-center justify-between text-[11px] font-mono-tech text-rose-300 mb-1.5">
+                            <span>LOG_03 // HIDDEN_CONFESSION</span>
+                            <span>STATUS: TRUE</span>
+                        </div>
+                        <h3 class="font-bold text-white text-sm mb-1">ข้อสรุปจากการคำนวณระยะยาว</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            “ความน่าจะเป็นที่คนไทป์ INTJ-A อย่างเราจะเปิดใจให้ใครสักคนแบบ 100% มีค่าเข้าใกล้ศูนย์... แต่ตุ้ยคือคนเดียวที่แฮกเข้ามาอยู่กลางใจได้สำเร็จ”
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- VIEW D: R&B MUSIC PLAYER (เพลเยอร์เพลงของวิช)                -->
+            <!-- ============================================================= -->
+            <section id="view-music" class="hidden h-full flex flex-col overflow-hidden">
+                <div class="px-4 py-3 bg-slate-900/90 border-b border-indigo-400/25 flex items-center gap-3 shrink-0">
+                    <button type="button" onclick="switchView('home')"
+                        class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200 text-sm cursor-pointer">
+                        ←
+                    </button>
+                    <div>
+                        <h2 class="font-bold text-sm text-indigo-300">🎧 Wish’s Late Night R&amp;B</h2>
+                        <p class="text-[11px] text-slate-400">เปิดฟังคลอระหว่างอ่านแชทกับวิช</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="w-44 h-44 rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-sky-950 border-2 border-indigo-400/50 shadow-2xl flex flex-col items-center justify-center relative overflow-hidden mb-5">
+                        <canvas id="canvas-music-avatar" width="64" height="64" class="pixel-art w-28 h-28 block"></canvas>
+                        <!-- Equalizer Visualizer -->
+                        <div id="music-eq" class="flex items-end gap-1.5 h-5 mt-1">
+                            <span class="w-1.5 bg-sky-400 rounded-full eq-bar-1" style="height: 30%"></span>
+                            <span class="w-1.5 bg-indigo-400 rounded-full eq-bar-2" style="height: 55%"></span>
+                            <span class="w-1.5 bg-amber-300 rounded-full eq-bar-3" style="height: 40%"></span>
+                            <span class="w-1.5 bg-sky-400 rounded-full eq-bar-4" style="height: 70%"></span>
+                            <span class="w-1.5 bg-rose-400 rounded-full eq-bar-5" style="height: 35%"></span>
+                        </div>
+                    </div>
+
+                    <h3 class="text-lg font-bold text-white">This Time (Late Night Rhodes)</h3>
+                    <p class="text-xs text-indigo-300 mt-0.5">Wish’s Lo-Fi R&amp;B Synth • For Tui 💙</p>
+                    <p class="text-xs font-sarabun text-slate-400 mt-3 max-w-xs">
+                        “เวลาใส่หูฟังเปิดเพลง R&amp;B นุ่มๆ แบบนี้ ทีไร... ในหัวก็มีแต่หน้าตุ้ยลอยขึ้นมาทุกที”
+                    </p>
+
+                    <button id="btn-toggle-music" type="button" onclick="toggleRnbMusic()"
+                        class="mt-6 bg-gradient-to-r from-indigo-500 to-sky-500 hover:brightness-110 active:scale-95 text-white font-bold px-7 py-3 rounded-full shadow-lg text-sm flex items-center gap-2 cursor-pointer transition">
+                        <span id="music-play-icon">▶</span>
+                        <span id="music-play-label">เล่นเพลง R&amp;B คลอเบาๆ</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- VIEW E: GIFT VAULT (ซองจดหมายของขวัญเมื่อวิชเขิน 100%)         -->
+            <!-- ============================================================= -->
+            <section id="view-gift" class="hidden h-full flex flex-col overflow-hidden">
+                <div class="px-4 py-3 bg-slate-900/90 border-b border-rose-400/25 flex items-center gap-3 shrink-0">
+                    <button type="button" onclick="switchView('home')"
+                        class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200 text-sm cursor-pointer">
+                        ←
+                    </button>
+                    <div>
+                        <h2 class="font-bold text-sm text-rose-300">🎁 กล่องของขวัญลับถึงตุ้ย</h2>
+                        <p class="text-[11px] text-slate-400">ปลดล็อกเมื่อแกล้งชมวิชจนเสียอาการ 100%</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-5 flex flex-col justify-center">
+                    <!-- สถานะยังไม่ปลดล็อก -->
+                    <div id="gift-locked-box" class="bg-slate-900/90 border border-rose-400/40 rounded-3xl p-6 text-center space-y-3">
+                        <div class="text-5xl">🔒</div>
+                        <h3 class="font-bold text-base text-white">ซองจดหมายยังถูกเข้ารหัสอยู่</h3>
+                        <p class="text-xs font-sarabun text-slate-300 leading-relaxed">
+                            กลับไปที่แอป <strong class="text-sky-300">WishChat</strong> แล้วลองชมหรือหยอดวิชบ่อยๆ จนหลอด <strong>“อาการเสียอาการ (System Overheat)”</strong> พุ่งเต็ม <span class="text-amber-300 font-bold">100%</span>!
+                        </p>
+                        <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400">ความคืบหน้าปัจจุบัน</span>
+                                <span id="gift-progress-text" class="font-mono-tech text-amber-300 font-bold">15% / 100%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="gift-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-rose-500 transition-all duration-300" style="width: 15%"></div>
+                            </div>
+                        </div>
+                        <div class="pt-2 flex flex-col gap-2">
+                            <button type="button" onclick="switchView('chat')"
+                                class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-2xl text-xs cursor-pointer transition">
+                                💬 กลับไปแกล้งชมวิชในแชท
+                            </button>
+                            <button type="button" onclick="forceUnlockGift()"
+                                class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-2xl text-[11px] border border-slate-700 cursor-pointer transition">
+                                🔓 ใช้สิทธิ์แอดมินของตุ้ยปลดล็อกเลย
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- สถานะปลดล็อกจดหมายแล้ว -->
+                    <div id="gift-unlocked-box" class="hidden bg-gradient-to-b from-amber-50 to-orange-50 text-slate-900 border-2 border-amber-400 rounded-3xl p-5 shadow-2xl space-y-3 font-sarabun">
+                        <div class="flex items-center justify-between border-b border-amber-300 pb-2">
+                            <span class="text-xs font-bold text-amber-900">💌 LOVE_LETTER.EXE • DECRYPTED</span>
+                            <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">FOR TUI 💙</span>
+                        </div>
+                        <h3 class="font-bold text-base text-indigo-950">ถึง ตุ้ย เจ้าตัวแสบของวิช...</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed text-slate-800">
+                            ยินดีด้วยนะ ในที่สุดก็แกล้งจนคนอย่างวิชเสียอาการครบ 100% จนได้...
+                        </p>
+                        <p class="text-xs sm:text-sm leading-relaxed text-slate-800">
+                            ความจริงคือไม่ว่าจะในเกมนี้ หรือในชีวิตจริง วิชอาจจะไม่ได้เป็นคนพูดหวานเก่ง หรือแสดงออกหวือหวาเหมือนคนอื่น ชอบทำหน้านิ่งๆ เหมือนกำลังประมวลผลตลอดเวลา แต่ทุกครั้งที่เป็นเรื่องของตุ้ย วิชตั้งใจและใส่ใจเสมอจริงๆ นะ
+                        </p>
+                        <p class="text-xs sm:text-sm leading-relaxed text-slate-800">
+                            ขอบคุณที่คอยอยู่ข้างๆ คอยเข้าใจ และเป็นรอยยิ้มที่ดีที่สุดในทุกๆ วันของวิช รักตุ้ยมากๆ นะครับ 💙
+                        </p>
+                        <div class="pt-2 text-right font-bold text-xs text-indigo-950">
+                            — จาก วิช (หนุ่มวิศวะของตุ้ย)
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 3. BOTTOM HOME BAR (แถบนำทางด้านล่างของมือถือ) -->
+        <footer class="py-2 bg-slate-950/95 border-t border-slate-800/80 flex items-center justify-center shrink-0">
+            <button type="button" onclick="switchView('home')" title="กลับหน้าจอหลัก"
+                class="w-28 h-1.5 bg-slate-600 hover:bg-sky-400 rounded-full transition cursor-pointer"></button>
+        </footer>
+
+        <!-- ================================================================= -->
+        <!-- MODAL: ตั้งค่า GEMINI API KEY + ปุ่มทดสอบการเชื่อมต่อ (TEST API)   -->
+        <!-- ================================================================= -->
+        <div id="modal-api" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="w-full bg-slate-900 border border-sky-400/50 rounded-3xl p-5 shadow-2xl space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base text-white flex items-center gap-2">
+                        <span>🔑 ตั้งค่า Gemini API Key</span>
+                    </h3>
+                    <button type="button" onclick="closeApiModal()"
+                        class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:text-white text-xs cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+
+                <p class="text-xs font-sarabun text-slate-300 leading-relaxed">
+                    ใส่ <strong class="text-sky-300">Google Gemini API Key</strong> (สมัครฟรีได้ที่ Google AI Studio) เพื่อปลดล็อกให้วิชคุยโต้ตอบแบบ AI เต็มรูปแบบ คีย์จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่หลุดขึ้น GitHub ครับ
+                </p>
+
+                <div>
+                    <label for="api-key-input" class="block text-[11px] font-bold text-amber-300 mb-1">
+                        วาง API Key ของคุณ (ขึ้นต้นด้วย AIza...):
+                    </label>
+                    <input id="api-key-input" type="password" placeholder="AIzaSy..."
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 outline-none rounded-xl px-3 py-2.5 text-xs font-mono-tech text-white">
+                </div>
+
+                <!-- กล่องแสดงผลการทดสอบ API -->
+                <div id="api-test-result" class="hidden rounded-xl p-2.5 text-xs font-sarabun border"></div>
+
+                <div class="flex flex-col gap-2 pt-1">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="testGeminiApiKey()"
+                            class="flex-1 bg-slate-800 hover:bg-slate-700 border border-sky-400/50 text-sky-200 font-semibold py-2.5 rounded-xl text-xs cursor-pointer transition">
+                            🧪 ทดสอบการเชื่อมต่อ
+                        </button>
+                        <button type="button" onclick="saveGeminiApiKey()"
+                            class="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 hover:brightness-110 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer transition">
+                            💾 บันทึกและเปิดใช้ AI
+                        </button>
+                    </div>
+                    <button type="button" onclick="clearGeminiApiKey()"
+                        class="w-full bg-slate-950 hover:bg-rose-950/50 border border-slate-800 text-slate-400 hover:text-rose-300 py-2 rounded-xl text-[11px] cursor-pointer transition">
+                        ล้างคีย์และกลับไปใช้โหมด Built-in Smart Persona
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. STATE & CONFIGURATION (Clean, Bug-Free Architecture)
+        // =====================================================================
+        const STORAGE_KEY_API = 'wishos_gemini_api_key';
+        const STORAGE_KEY_BLUSH = 'wishos_blush_level';
+
+        const appState = {
+            currentView: 'home',
+            apiKey: localStorage.getItem(STORAGE_KEY_API) || '',
+            blushLevel: parseInt(localStorage.getItem(STORAGE_KEY_BLUSH) || '15', 10),
+            chatHistory: [],
+            lastFallbackIdx: -1,
+            isWaitingReply: false,
+            animTick: 0
+        };
+
+        // =====================================================================
+        // 2. CLOCK & TIME-AWARE GREETING ENGINE
+        // =====================================================================
+        function getTimeContext() {
+            const hour = new Date().getHours();
+            if (hour >= 5 && hour < 11) {
+                return {
+                    period: 'morning',
+                    greeting: 'มอนิ่งครับตุ้ย ☀️ ตื่นหรือยัง? วิชชงกาแฟดำกับเตรียมข้าวโอ๊ตไว้ละ อย่าลืมกินมื้อเช้านะ'
+                };
+            } else if (hour >= 11 && hour < 17) {
+                return {
+                    period: 'afternoon',
+                    greeting: 'บ่ายแล้วนะตุ้ย 🌤️ กินข้าวเที่ยงหรือยัง? วิชเพิ่งออกจากแล็บโทรคมฯ แวะมาเช็กแจ้งเตือนของตุ้ยก่อนเลย'
+                };
+            } else if (hour >= 17 && hour < 22) {
+                return {
+                    period: 'evening',
+                    greeting: 'เย็นนี้เหนื่อยไหมครับตุ้ย 🌆 พักสายตาบ้างนะ วิชกำลังนั่งเคลียร์โค้ดอยู่ ถ้าเหงาก็ทักมาคุยได้ตลอด'
+                };
+            } else {
+                return {
+                    period: 'night',
+                    greeting: 'ดึกแล้วนะตุ้ย 🌙 ยังไม่นอนอีกเหรอ? ระวังปวดตานะ วิชใส่หูฟังเปิดเพลง R&B อยู่เป็นเพื่อนตรงนี้แหละ'
+                };
+            }
+        }
+
+        function updateLiveClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+        }
+
+        // =====================================================================
+        // 3. VIEW NAVIGATION & BLUSH METER SYNC
+        // =====================================================================
+        function switchView(viewName) {
+            appState.currentView = viewName;
+            const views = ['home', 'chat', 'notes', 'music', 'gift'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+            });
+
+            if (viewName === 'chat') {
+                scrollChatToBottom();
+            }
+            updateBlushUI();
+        }
+
+        function updateBlushUI() {
+            const val = Math.max(0, Math.min(100, appState.blushLevel));
+            appState.blushLevel = val;
+            localStorage.setItem(STORAGE_KEY_BLUSH, String(val));
+
+            // อัปเดตหลอดบนหน้า Home, Chat และ Gift Vault
+            const homeVal = document.getElementById('home-blush-val');
+            const homeBar = document.getElementById('home-blush-bar');
+            const chatVal = document.getElementById('chat-blush-val');
+            const chatBar = document.getElementById('chat-blush-bar');
+            const giftText = document.getElementById('gift-progress-text');
+            const giftBar = document.getElementById('gift-progress-bar');
+            const homeGiftBadge = document.getElementById('home-gift-badge');
+            const statusLine = document.getElementById('chat-status-line');
+
+            if (homeVal) homeVal.textContent = `${val}%`;
+            if (homeBar) homeBar.style.width = `${val}%`;
+            if (chatVal) chatVal.textContent = `${val}%`;
+            if (chatBar) chatBar.style.width = `${val}%`;
+            if (giftText) giftText.textContent = `${val}% / 100%`;
+            if (giftBar) giftBar.style.width = `${val}%`;
+
+            // อัปเดตสถานะของวิชตามระดับความเขิน
+            if (statusLine) {
+                if (val >= 80) {
+                    statusLine.textContent = '😳 System Overheat • วิชเสียอาการหนักมาก!';
+                    statusLine.className = 'text-[11px] text-rose-400 font-semibold truncate';
+                } else if (val >= 45) {
+                    statusLine.textContent = '✨ หลุดยิ้มมุมปาก • กำลังประมวลผลคำพูดตุ้ย';
+                    statusLine.className = 'text-[11px] text-amber-300 truncate';
+                } else {
+                    statusLine.textContent = '● ออนไลน์ • ใส่หูฟัง Sony WH-1000XM5';
+                    statusLine.className = 'text-[11px] text-emerald-400 truncate';
+                }
+            }
+
+            // เช็กการปลดล็อกกล่องของขวัญ
+            const lockedBox = document.getElementById('gift-locked-box');
+            const unlockedBox = document.getElementById('gift-unlocked-box');
+            if (val >= 100) {
+                if (homeGiftBadge) {
+                    homeGiftBadge.textContent = 'เปิดได้แล้ว!';
+                    homeGiftBadge.className = 'absolute top-3.5 right-3.5 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-bounce';
+                }
+                if (lockedBox) lockedBox.classList.add('hidden');
+                if (unlockedBox) unlockedBox.classList.remove('hidden');
+            } else {
+                if (homeGiftBadge) {
+                    homeGiftBadge.textContent = `🔒 ${val}%`;
+                    homeGiftBadge.className = 'absolute top-3.5 right-3.5 bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full';
+                }
+                if (lockedBox) lockedBox.classList.remove('hidden');
+                if (unlockedBox) unlockedBox.classList.add('hidden');
+            }
+        }
+
+        function forceUnlockGift() {
+            appState.blushLevel = 100;
+            updateBlushUI();
+        }
+
+        // =====================================================================
+        // 4. BUILT-IN SMART PERSONA ENGINE (NLP & INTENT MATCHING - FREE 100%)
+        // =====================================================================
+        function generateSmartPersonaReply(userText) {
+            const text = userText.toLowerCase().trim();
+            let blushDelta = 4;
+            let reply = '';
+
+            // 1. กลุ่มคำชม / หยอด / บอกรัก (ทำให้วิชเสียอาการหนักมาก!)
+            if (/(หล่อ|เก่ง|น่ารัก|เท่|รัก|ชอบ|แฟน|ดีที่สุด|ใจดี|อบอุ่น|เขิน)/.test(text)) {
+                blushDelta = 24;
+                const blushReplies = [
+                    'อะ... อยู่ดีๆ ก็พิมพ์แบบนี้มาเฉยเลยนะตุ้ย 😳 ระบบประมวลผลวิชค้างไป 3 วิแล้วเนี่ย... ขอบคุณนะ แต่ไม่ต้องชมตรงขนาดนี้ก็ได้',
+                    'เดี๋ยวนะตุ้ย... พิมพ์แบบนี้ใส่คนไทป์ INTJ มันทำให้ Firewall รวนรู้ไหม 🙈 หูแดงหมดแล้วเนี่ย... รักตุ้ยเหมือนกันครับ',
+                    'คำพูดของตุ้ยนี่ไม่มีตรรกะรองรับเลย แต่ทำไมทำให้ใจเต้นแรงขนาดนี้ก็ไม่รู้ 😳💙 ขอบคุณนะครับคนเก่งของวิช',
+                    'แกล้งชมให้วิชเสียอาการอีกแล้วใช่ไหม? 🙈 ยอมรับก็ได้ว่าแพ้ทางตุ้ยคนเดียวเลย...'
+                ];
+                reply = blushReplies[Math.floor(Math.random() * blushReplies.length)];
+            }
+            // 2. กลุ่มทักทายตอนเช้า / มอนิ่ง
+            else if (/(มอนิ่ง|อรุณ|ตื่น|เช้า|morning)/.test(text)) {
+                blushDelta = 8;
+                reply = 'มอนิ่งครับตุ้ย ☀️ วิชตื่นมาชงกาแฟดำกับเตรียมข้าวโอ๊ตใส่นม UHT เรียบร้อยแล้ว ตุ้ยอย่าลืมทานมื้อเช้าด้วยนะ วันนี้ขอให้เป็นวันที่ราบรื่นครับ';
+            }
+            // 3. กลุ่มถามเรื่องอาหาร / กินข้าว / กาแฟดำ / ข้าวโอ๊ต
+            else if (/(กินข้าว|หิว|กาแฟ|ข้าวโอ๊ต|นม|อร่อย|อิ่ม|มื้อ)/.test(text)) {
+                blushDelta = 10;
+                reply = 'วิชเพิ่งจัดการข้าวโอ๊ตกับกาแฟดำไม่หวานไปเรียบร้อยครับ ☕ ส่วนตุ้ยห้ามอดมื้อหลักนะ กินของมีประโยชน์ด้วย เดี๋ยวปวดท้อง วิชเป็นห่วง';
+            }
+            // 4. กลุ่มเรื่องเรียน / วิศวะ / โค้ด C++ / แล็บ / งาน
+            else if (/(แล็บ|โค้ด|c\+\+|python|วิศวะ|เรียน|งาน|บั๊ก|เซิร์ฟเวอร์|คอม|โปรเจกต์)/.test(text)) {
+                blushDelta = 8;
+                reply = 'วันนี้เพิ่งนั่งไล่ดีบักโค้ด C++ กับเช็กโครงข่ายในแล็บโทรคมฯ มาครับ 💻 หัวแทบระเบิด แต่พอได้พักมาตอบแชทตุ้ยก็หายเหนื่อยเลย ตุ้ยล่ะ วันนี้มีเรื่องปวดหัวไหม?';
+            }
+            // 5. กลุ่มอ้อน / คิดถึง / เหนื่อย / ขอกำลังใจ
+            else if (/(คิดถึง|เหนื่อย|ท้อ|เหงา|กำลังใจ|กอด|งอแง|เบื่อ)/.test(text)) {
+                blushDelta = 16;
+                reply = 'วิชก็คิดถึงตุ้ยเหมือนกันครับ 🥺💙 ต่อให้ตารางงานวิชจะแน่นแค่ไหน ตุ้ยก็เป็น Priority อันดับหนึ่งเสมอ เหนื่อยก็พักนะ วิชอยู่ตรงนี้คอยรับฟังตุ้ยตลอดเลย';
+            }
+            // 6. กลุ่มเรื่องเพลง / หูฟัง / เกม
+            else if (/(เพลง|ฟัง|r&b|หูฟัง|เกม|เล่นเกม|นอน)/.test(text)) {
+                blushDelta = 9;
+                reply = 'ตอนนี้วิชใส่หูฟังเปิดเพลง R&B นุ่มๆ แนว Jeff Bernat คลออยู่ครับ 🎧 ฟังทีไรก็นึกถึงหน้าตุ้ยทุกที ลองกดเปิดฟังในแอป R&B Player บนหน้าจอดูสิ';
+            }
+            // 7. กลุ่มแซวว่าขี้เก๊ก / เย็นชา / ซึน
+            else if (/(เก๊ก|เย็นชา|ซึน|ดุ|นิ่ง|หุ่นยนต์|บ้า)/.test(text)) {
+                blushDelta = 15;
+                reply = 'ไม่ได้ขี้เก๊กสักหน่อย... แค่วิชเป็นคนใช้เหตุผลนำหน้าเฉยๆ 😒 แต่ถ้ากับตุ้ย วิชก็ยอมตามใจตลอดไม่ใช่เหรอ? อย่ามาแซวเลยนะ';
+            }
+            // 8. คลังคำตอบสุ่มสไตล์วิช (Non-Repeating Fallback Pool)
+            else {
+                blushDelta = 7;
+                const fallbacks = [
+                    'อืม... วิชกำลังวิเคราะห์ประโยคของตุ้ยอยู่ แต่สรุปสั้นๆ ได้ว่าน่ารักดีครับ ☕ มีอะไรเล่าให้วิชฟังได้อีกนะ',
+                    'รับทราบครับตุ้ย 📡 สัญญาณจากฝั่งตุ้ยชัดเจน 100% วันนี้ทำอะไรอยู่บ้าง เล่าให้วิชฟังหน่อยสิ',
+                    'ปกติวิชไม่ค่อยพิมพ์คุยยาวๆ กับใครนะ แต่พอเป็นตุ้ย... ต่อให้พิมพ์มาทั้งวันวิชก็ว่างอ่านเสมอครับ 💙',
+                    'กำลังนั่งพักสายตาจากหน้าจอคอมพอดีเลย พอเห็นแจ้งเตือนจากตุ้ยก็รีบกดเข้ามาตอบเลยนะเนี่ย 😊'
+                ];
+                let idx = Math.floor(Math.random() * fallbacks.length);
+                if (idx === appState.lastFallbackIdx) {
+                    idx = (idx + 1) % fallbacks.length;
+                }
+                appState.lastFallbackIdx = idx;
+                reply = fallbacks[idx];
+            }
+
+            appState.blushLevel = Math.min(100, appState.blushLevel + blushDelta);
+            return reply;
+        }
+
+        // =====================================================================
+        // 5. REAL GEMINI API INTEGRATION (BYOK + TEST CONNECTION)
+        // =====================================================================
+        const WISH_SYSTEM_PROMPT = `คุณคือ "วิช" (Wish) นักศึกษาวิศวกรรมโทรคมนาคมและโครงข่ายอัจฉริยะ ปี 3 ไทป์ INTJ-A คนไทย ผมดำ ใส่หูฟัง Sony WH-1000XM5 กำลังแชทคุยกับแฟนสาวชื่อ "ตุ้ย"
+บุคลิกและนิสัย:
+- พูดจาสุภาพ อบอุ่น แฝงตรรกะและศัพท์สายวิศวะ/คอมพิวเตอร์นิดๆ (เช่น Logic, System, Priority, Bandwidth, Bug)
+- แอบซึน ปากแข็งนิดๆ แต่ใส่ใจรายละเอียดของตุ้ยมาก ชอบกินข้าวโอ๊ตกับนม UHT ดื่มกาแฟดำไม่หวาน เขียนโค้ด C++/Python และชอบฟังเพลง R&B นุ่มๆ แนว Jeff Bernat
+- เวลาโดนตุ้ยชมว่าหล่อ เก่ง หรือหยอดหวานๆ จะเขินและเสียอาการ (พิมพ์ตะกุกตะกักนิดๆ พร้อมอีโมจิ 😳🙈💙)
+- ตอบเป็นภาษาไทยธรรมชาติ กระชับเหมือนแชทคุยกับแฟนจริงๆ (ประมาณ 1-3 ประโยค)`;
+
+        async function callGeminiApi(userMessage) {
+            const key = appState.apiKey.trim();
+            if (!key) return null;
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+
+            // สร้างประวัติการสนทนาล่าสุด 6 ข้อความเพื่อความต่อเนื่อง
+            const recentContents = appState.chatHistory.slice(-6).map(item => ({
+                role: item.sender === 'tui' ? 'user' : 'model',
+                parts: [{ text: item.text }]
+            }));
+            recentContents.push({
+                role: 'user',
+                parts: [{ text: userMessage }]
+            });
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemInstruction: {
+                        parts: [{ text: WISH_SYSTEM_PROMPT }]
+                    },
+                    contents: recentContents,
+                    generationConfig: {
+                        temperature: 0.85,
+                        maxOutputTokens: 250
+                    }
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                const errMsg = data?.error?.message || `HTTP ${response.status}`;
+                throw new Error(errMsg);
+            }
+
+            const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!replyText) {
+                throw new Error('ไม่พบข้อความตอบกลับจากโมเดล');
+            }
+
+            // เพิ่มค่าความเขินตามบริบทข้อความ
+            const boost = /(หล่อ|เก่ง|น่ารัก|รัก|ชอบ|คิดถึง|เขิน)/.test(userMessage) ? 22 : 10;
+            appState.blushLevel = Math.min(100, appState.blushLevel + boost);
+
+            return replyText.trim();
+        }
+
+        // =====================================================================
+        // 6. CHAT UI HANDLERS
+        // =====================================================================
+        function appendChatBubble(sender, text, subNote = '') {
+            const container = document.getElementById('chat-messages');
+            if (!container) return;
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex flex-col ${sender === 'tui' ? 'items-end' : 'items-start'} msg-anim`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `${sender === 'tui' ? 'bubble-tui text-white' : 'bubble-wish text-slate-100'} px-3.5 py-2.5 max-w-[82%] text-xs sm:text-sm leading-relaxed whitespace-pre-line`;
+            bubble.textContent = text;
+
+            const meta = document.createElement('div');
+            meta.className = 'text-[10px] text-slate-500 mt-1 px-1 flex items-center gap-1.5';
+            meta.textContent = sender === 'tui' ? `ตุ้ย • ${timeStr}` : `วิช • ${timeStr}${subNote ? ' • ' + subNote : ''}`;
+
+            wrapper.appendChild(bubble);
+            wrapper.appendChild(meta);
+            container.appendChild(wrapper);
+
+            appState.chatHistory.push({ sender, text });
+            scrollChatToBottom();
+        }
+
+        function scrollChatToBottom() {
+            const container = document.getElementById('chat-messages');
+            if (container) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        async function processUserMessage(rawText) {
+            const text = rawText.trim();
+            if (!text || appState.isWaitingReply) return;
+
+            appState.isWaitingReply = true;
+            appendChatBubble('tui', text);
+
+            const typingEl = document.getElementById('chat-typing');
+            if (typingEl) typingEl.classList.remove('hidden');
+            scrollChatToBottom();
+
+            try {
+                if (appState.apiKey) {
+                    // ลองเรียก Gemini API จริงก่อน
+                    const aiReply = await callGeminiApi(text);
+                    if (typingEl) typingEl.classList.add('hidden');
+                    appendChatBubble('wish', aiReply, 'Gemini AI');
+                } else {
+                    // โหมด Built-in Smart Persona (หน่วงเวลาพิมพ์เล็กน้อยให้ดูสมจริง)
+                    await new Promise(r => setTimeout(r, 650));
+                    const localReply = generateSmartPersonaReply(text);
+                    if (typingEl) typingEl.classList.add('hidden');
+                    appendChatBubble('wish', localReply, 'Smart Persona');
+                }
+            } catch (err) {
+                // หาก API Key มีปัญหาหรือเน็ตหลุด ให้สลับกลับมาใช้ Smart Persona อัตโนมัติ
+                if (typingEl) typingEl.classList.add('hidden');
+                const fallbackReply = generateSmartPersonaReply(text);
+                appendChatBubble('wish', fallbackReply, `สำรองอัตโนมัติ (${err.message})`);
+            } finally {
+                appState.isWaitingReply = false;
+                updateBlushUI();
+            }
+        }
+
+        function handleChatSubmit(event) {
+            event.preventDefault();
+            const input = document.getElementById('chat-input');
+            if (!input) return;
+            const val = input.value;
+            input.value = '';
+            processUserMessage(val);
+        }
+
+        function sendQuickReply(presetText) {
+            processUserMessage(presetText);
+        }
+
+        function resetChatConversation() {
+            const container = document.getElementById('chat-messages');
+            if (container) container.innerHTML = '';
+            appState.chatHistory = [];
+            const ctx = getTimeContext();
+            appendChatBubble('wish', ctx.greeting, appState.apiKey ? 'Gemini AI' : 'Smart Persona');
+        }
+
+        // =====================================================================
+        // 7. API KEY MODAL & TEST CONNECTION HANDLERS
+        // =====================================================================
+        function updateApiBadgeUI() {
+            const dot = document.getElementById('ai-mode-dot');
+            const badge = document.getElementById('ai-mode-badge');
+            const subtext = document.getElementById('home-api-subtext');
+            const hasKey = Boolean(appState.apiKey && appState.apiKey.trim().length > 10);
+
+            if (hasKey) {
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+                if (badge) badge.textContent = 'Gemini AI Active';
+                if (subtext) subtext.textContent = 'เชื่อมต่อ Gemini API Key เรียบร้อยแล้ว ✨';
+            } else {
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                if (badge) badge.textContent = 'Smart Persona';
+                if (subtext) subtext.textContent = 'ตอนนี้ใช้โหมด Smart Persona ฟรี 100%';
+            }
+        }
+
+        function openApiModal() {
+            const modal = document.getElementById('modal-api');
+            const input = document.getElementById('api-key-input');
+            const resBox = document.getElementById('api-test-result');
+            if (input) input.value = appState.apiKey;
+            if (resBox) resBox.classList.add('hidden');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('modal-api');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function showApiTestStatus(isOk, message) {
+            const resBox = document.getElementById('api-test-result');
+            if (!resBox) return;
+            resBox.classList.remove('hidden');
+            resBox.className = isOk
+                ? 'rounded-xl p-2.5 text-xs font-sarabun border bg-emerald-950/80 border-emerald-400/60 text-emerald-200'
+                : 'rounded-xl p-2.5 text-xs font-sarabun border bg-rose-950/80 border-rose-400/60 text-rose-200';
+            resBox.textContent = message;
+        }
+
+        async function testGeminiApiKey() {
+            const input = document.getElementById('api-key-input');
+            const testKey = (input?.value || '').trim();
+            if (!testKey) {
+                showApiTestStatus(false, '⚠️ กรุณาวาง Gemini API Key ก่อนกดทดสอบครับ');
+                return;
+            }
+
+            showApiTestStatus(true, '⏳ กำลังทดสอบส่งสัญญาณไปยัง Gemini 2.5 Flash...');
+
+            try {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(testKey)}`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: 'ตอบสั้นๆ ว่า "เชื่อมต่อสำเร็จแล้วครับตุ้ย"' }] }]
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    const errDetail = data?.error?.message || `HTTP Error ${res.status}`;
+                    showApiTestStatus(false, `❌ เชื่อมต่อไม่สำเร็จ: ${errDetail}`);
+                    return;
+                }
+                const sample = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'เชื่อมต่อสำเร็จ';
+                showApiTestStatus(true, `✅ เชื่อมต่อสำเร็จ! วิชตอบกลับ: "${sample.trim()}"`);
+            } catch (error) {
+                showApiTestStatus(false, `❌ เกิดข้อผิดพลาดเครือข่าย: ${error.message}`);
+            }
+        }
+
+        function saveGeminiApiKey() {
+            const input = document.getElementById('api-key-input');
+            const newKey = (input?.value || '').trim();
+            if (!newKey) {
+                showApiTestStatus(false, '⚠️ ช่อง API Key ยังว่างอยู่ หากต้องการใช้ฟรีโดยไม่ใส่คีย์ กดปุ่มล้างคีย์ด้านล่างได้เลยครับ');
+                return;
+            }
+            appState.apiKey = newKey;
+            localStorage.setItem(STORAGE_KEY_API, newKey);
+            updateApiBadgeUI();
+            showApiTestStatus(true, '💾 บันทึก API Key เรียบร้อย! กดปิดหน้าต่างแล้วไปคุยกับวิชได้เลย');
+            setTimeout(() => closeApiModal(), 900);
+        }
+
+        function clearGeminiApiKey() {
+            appState.apiKey = '';
+            localStorage.removeItem(STORAGE_KEY_API);
+            const input = document.getElementById('api-key-input');
+            if (input) input.value = '';
+            updateApiBadgeUI();
+            showApiTestStatus(true, '🔄 ล้าง API Key แล้ว ระบบกลับไปใช้โหมด Smart Persona ฟรี 100%');
+        }
+
+        // =====================================================================
+        // 8. HIGH-DETAIL 32-BIT PIXEL ART AVATAR RENDERER ("วิช" + หูฟัง XM5)
+        // =====================================================================
+        function drawPx(ctx, x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        }
+
+        function drawWishPortrait(canvasId, tick) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            const blush = appState.blushLevel;
+            const breathe = Math.round(Math.sin(tick * 0.08) * 1);
+            const blink = (tick % 105) > 99;
+
+            // พื้นหลังห้องแล็บ/ดาดฟ้ายามค่ำคืนโทน Midnight Blue
+            drawPx(ctx, 0, 0, W, H, '#091126');
+            drawPx(ctx, 0, 0, W, 38, '#0f1d42');
+            // ไฟ LED ออสซิลโลสโคปด้านหลัง
+            drawPx(ctx, 6, 8, 12, 8, '#022c22');
+            drawPx(ctx, 8, 11, 8, 2, tick % 20 < 10 ? '#34d399' : '#38bdf8');
+            drawPx(ctx, 48, 10, 2, 2, '#fbbf24');
+            drawPx(ctx, 53, 10, 2, 2, '#38bdf8');
+
+            const cx = 32;
+            const y = 8 + breathe;
+
+            // ที่คาดหัวหูฟัง Sony WH-1000XM5
+            drawPx(ctx, cx - 17, y + 3, 34, 14, '#1e293b');
+            drawPx(ctx, cx - 15, y + 2, 30, 3, '#334155');
+
+            // เส้นผมด้านหลังสีดำสนิท
+            drawPx(ctx, cx - 15, y + 7, 30, 28, '#0b0f17');
+
+            // ลำคอและเสื้อเชิ้ต/เสื้อยืดวิศวะโทนเข้ม
+            drawPx(ctx, cx - 6, y + 32, 12, 10, '#c68a63');
+            drawPx(ctx, cx - 20, y + 40, 40, 20, '#1e3a8a');
+            drawPx(ctx, cx - 9, y + 40, 18, 20, '#f8fafc');
+            // สายคล้องบัตรนักศึกษา
+            drawPx(ctx, cx - 8, y + 40, 2, 16, '#0f172a');
+            drawPx(ctx, cx + 6, y + 40, 2, 16, '#0f172a');
+
+            // โครงหน้าหนุ่มไทยคมคาย
+            drawPx(ctx, cx - 12, y + 11, 24, 20, '#e2aa82');
+            drawPx(ctx, cx - 10, y + 31, 20, 3, '#e2aa82');
+            drawPx(ctx, cx - 6, y + 34, 12, 2, '#e2aa82');
+
+            // ครอบหูฟัง Sony WH-1000XM5 สีดำด้านข้างหู
+            drawPx(ctx, cx - 17, y + 18, 5, 11, '#0f172a');
+            drawPx(ctx, cx - 16, y + 20, 3, 7, '#334155');
+            drawPx(ctx, cx + 12, y + 18, 5, 11, '#0f172a');
+            drawPx(ctx, cx + 13, y + 20, 3, 7, '#334155');
+
+            // คิ้วเข้มเรียงสวย
+            drawPx(ctx, cx - 9, y + 16, 6, 2, '#0d1117');
+            drawPx(ctx, cx + 3, y + 16, 6, 2, '#0d1117');
+
+            // ดวงตาสีเข้มคมกริบ
+            if (blink) {
+                drawPx(ctx, cx - 9, y + 21, 6, 1, '#0d1117');
+                drawPx(ctx, cx + 3, y + 21, 6, 1, '#0d1117');
+            } else {
+                drawPx(ctx, cx - 9, y + 20, 6, 3, '#ffffff');
+                drawPx(ctx, cx + 3, y + 20, 6, 3, '#ffffff');
+                drawPx(ctx, cx - 7, y + 20, 3, 3, '#2b1b14');
+                drawPx(ctx, cx + 5, y + 20, 3, 3, '#2b1b14');
+                drawPx(ctx, cx - 7, y + 20, 1, 1, '#bae6fd');
+                drawPx(ctx, cx + 5, y + 20, 1, 1, '#bae6fd');
+            }
+
+            // แก้มแดง & ไอร้อนเวลาโดนตุ้ยชม (Blush >= 45%)
+            if (blush >= 45) {
+                drawPx(ctx, cx - 10, y + 25, 4, 2, blush >= 80 ? '#f43f5e' : '#fb7185');
+                drawPx(ctx, cx + 6, y + 25, 4, 2, blush >= 80 ? '#f43f5e' : '#fb7185');
+            }
+            if (blush >= 80 && (tick % 30 < 18)) {
+                // สัญลักษณ์เขิน/ไอร้อนลอยขึ้นมุมขวาบน
+                drawPx(ctx, cx + 16, y + 6, 2, 4, '#fb7185');
+                drawPx(ctx, cx + 20, y + 4, 2, 5, '#fda4af');
+            }
+
+            // ปากตามระดับความเขิน
+            if (blush >= 75) {
+                // ปากอ้าเล็กน้อยตอนเสียอาการ
+                drawPx(ctx, cx - 2, y + 29, 4, 2, '#be123c');
+            } else if (blush >= 40) {
+                // ยิ้มมุมปากอ่อนโยน
+                drawPx(ctx, cx - 3, y + 29, 6, 1, '#9e5d4c');
+                drawPx(ctx, cx + 3, y + 28, 2, 1, '#9e5d4c');
+            } else {
+                // นิ่งขรึมสไตล์ INTJ
+                drawPx(ctx, cx - 3, y + 29, 6, 1, '#9e5d4c');
+            }
+
+            // ผมหน้าม้าสีดำสนิทมีมิติไฮไลต์
+            drawPx(ctx, cx - 14, y + 5, 28, 6, '#151b26');
+            drawPx(ctx, cx - 10, y + 6, 16, 2, '#334155');
+            drawPx(ctx, cx - 13, y + 10, 4, 8, '#0b0f17');
+            drawPx(ctx, cx - 7, y + 10, 4, 6, '#151b26');
+            drawPx(ctx, cx - 2, y + 10, 4, 7, '#0b0f17');
+            drawPx(ctx, cx + 3, y + 10, 4, 5, '#1e293b');
+            drawPx(ctx, cx + 8, y + 10, 5, 8, '#0b0f17');
+        }
+
+        function animatePixelPortraits() {
+            appState.animTick += 1;
+            drawWishPortrait('canvas-home-avatar', appState.animTick);
+            drawWishPortrait('canvas-chat-avatar', appState.animTick);
+            drawWishPortrait('canvas-music-avatar', appState.animTick);
+            requestAnimationFrame(animatePixelPortraits);
+        }
+
+        // =====================================================================
+        // 9. WEB AUDIO R&B ELECTRIC PIANO SYNTH (เพลง R&B นุ่มๆ ของวิช)
+        // =====================================================================
+        let isMusicPlaying = false;
+        let musicCtx = null;
+        let musicInterval = null;
+        let chordStep = 0;
+
+        // คอร์ด R&B นุ่มๆ (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+        const RNB_CHORDS = [
+            [174.61, 220.00, 261.63, 329.63],
+            [164.81, 196.00, 246.94, 293.66],
+            [146.83, 174.61, 220.00, 261.63],
+            [130.81, 164.81, 196.00, 246.94]
+        ];
+
+        function playRnbChord(freqs) {
+            if (!musicCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                musicCtx = new AudioCtx();
+            }
+            if (musicCtx.state === 'suspended') {
+                musicCtx.resume().catch(() => {});
+            }
+            const now = musicCtx.currentTime;
+            freqs.forEach((f, idx) => {
+                const osc = musicCtx.createOscillator();
+                const gain = musicCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, now + idx * 0.04);
+
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.035, now + idx * 0.04 + 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.04 + 2.1);
+
+                osc.connect(gain);
+                gain.connect(musicCtx.destination);
+                osc.start(now + idx * 0.04);
+                osc.stop(now + idx * 0.04 + 2.2);
+            });
+        }
+
+        function toggleRnbMusic() {
+            const btnLabel = document.getElementById('music-play-label');
+            const btnIcon = document.getElementById('music-play-icon');
+            const eq = document.getElementById('music-eq');
+
+            if (!isMusicPlaying) {
+                isMusicPlaying = true;
+                if (btnLabel) btnLabel.textContent = 'หยุดเพลงชั่วคราว';
+                if (btnIcon) btnIcon.textContent = '⏸';
+                if (eq) eq.classList.add('eq-playing');
+
+                playRnbChord(RNB_CHORDS[chordStep % RNB_CHORDS.length]);
+                chordStep += 1;
+                musicInterval = setInterval(() => {
+                    if (!isMusicPlaying) return;
+                    playRnbChord(RNB_CHORDS[chordStep % RNB_CHORDS.length]);
+                    chordStep += 1;
+                }, 2200);
+            } else {
+                isMusicPlaying = false;
+                if (btnLabel) btnLabel.textContent = 'เล่นเพลง R&B คลอเบาๆ';
+                if (btnIcon) btnIcon.textContent = '▶';
+                if (eq) eq.classList.remove('eq-playing');
+                if (musicInterval) clearInterval(musicInterval);
+            }
+        }
+
+        // =====================================================================
+        // 10. INITIALIZATION ON PAGE LOAD
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            updateLiveClock();
+            setInterval(updateLiveClock, 15000);
+
+            updateApiBadgeUI();
+            updateBlushUI();
+
+            // ตั้งคำทักทายตามเวลาจริงบนหน้า Home และข้อความเปิดใน WishChat
+            const timeCtx = getTimeContext();
+            const homeBanner = document.getElementById('home-greeting-banner');
+            if (homeBanner) homeBanner.textContent = `“${timeCtx.greeting}”`;
+
+            appendChatBubble('wish', timeCtx.greeting, appState.apiKey ? 'Gemini AI' : 'Smart Persona');
+            requestAnimationFrame(animatePixelPortraits);
+        });
+    </script>
+</body>
+</html>
