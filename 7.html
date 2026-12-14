@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>7 บททดสอบแห่งมหาสฟิงค์: ปริศนาชี้ชะตาพิชิตหอคอยมังกร</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pixel + Thai RPG Readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Press+Start+2P&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --obsidian: #060711;
+            --deep-indigo: #0d1330;
+            --ancient-gold: #e5b83b;
+            --gold-glow: #fef08a;
+            --crimson: #e11d48;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #05060f;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(30, 41, 102, 0.45) 0%, transparent 65%),
+                linear-gradient(rgba(229, 184, 59, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(229, 184, 59, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-pixel {
+            font-family: 'Silkscreen', 'Press Start 2P', monospace;
+        }
+
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-sarabun {
+            font-family: 'Sarabun', 'Prompt', sans-serif;
+        }
+
+        canvas.pixel-canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* กรอบหน้าต่าง 16-bit RPG Pixel Frame */
+        .pixel-panel {
+            background: linear-gradient(180deg, #101633 0%, #070a19 100%);
+            border: 3px solid #d4af37;
+            box-shadow:
+                0 0 0 3px #04050c,
+                0 0 0 5px #785a18,
+                0 20px 50px rgba(0, 0, 0, 0.92),
+                inset 0 0 0 2px rgba(254, 240, 138, 0.14);
+        }
+
+        .pixel-panel-crimson {
+            background: linear-gradient(180deg, #240b18 0%, #0b050a 100%);
+            border: 3px solid #f43f5e;
+            box-shadow:
+                0 0 0 3px #04050c,
+                0 0 0 5px #881337,
+                0 20px 50px rgba(0, 0, 0, 0.92);
+        }
+
+        .parchment-scroll {
+            background: linear-gradient(180deg, #fbf4dc 0%, #ebd9a7 100%);
+            color: #1c1917;
+            border: 3px solid #9a6b21;
+            box-shadow:
+                inset 0 0 0 2px #fffbeb,
+                0 8px 24px rgba(0, 0, 0, 0.7);
+        }
+
+        @keyframes shakeViolence {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-10px, 3px); }
+            30% { transform: translate(10px, -4px); }
+            45% { transform: translate(-8px, -2px); }
+            60% { transform: translate(8px, 3px); }
+            75% { transform: translate(-4px, 1px); }
+        }
+        .shake-curse {
+            animation: shakeViolence 0.48s ease-in-out;
+        }
+
+        @keyframes flashGold {
+            0% { box-shadow: 0 0 0 3px #04050c, 0 0 35px rgba(250, 204, 21, 0.95); }
+            100% { box-shadow: 0 0 0 3px #04050c, 0 0 0 5px #785a18, 0 20px 50px rgba(0, 0, 0, 0.92); }
+        }
+        .rejuvenate-glow {
+            animation: flashGold 0.85s ease-out;
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .stage-enter {
+            animation: fadeSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* ปุ่มตัวเลือก 6 ข้อ (A - F) สไตล์ปุ่มคำสั่ง RPG */
+        .choice-card {
+            background: linear-gradient(180deg, #161e45 0%, #0b1026 100%);
+            border: 2px solid rgba(212, 175, 55, 0.45);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: all 0.16s ease;
+        }
+        .choice-card:hover:not(:disabled) {
+            background: linear-gradient(180deg, #25326e 0%, #141c42 100%);
+            border-color: #fef08a;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(229, 184, 59, 0.28), inset 0 1px 0 rgba(254, 240, 138, 0.25);
+        }
+        .choice-card:active:not(:disabled) {
+            transform: translateY(0px);
+        }
+        .choice-card.wrong-eliminated {
+            background: rgba(69, 10, 26, 0.55);
+            border-color: rgba(244, 63, 94, 0.45);
+            opacity: 0.48;
+            text-decoration: line-through;
+            cursor: not-allowed;
+        }
+        .choice-card.correct-chosen {
+            background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+            border-color: #34d399;
+            box-shadow: 0 0 20px rgba(52, 211, 153, 0.4);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5 relative">
+
+    <!-- ละอองพิกเซลทองคำลอยฟุ้งในพื้นหลัง -->
+    <div id="gold-dust-layer" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+    <!-- ปุ่มควบคุมเสียง 16-bit มุมขวาบน -->
+    <div class="fixed top-3 right-3 z-40">
+        <button id="sound-toggle-btn" type="button" onclick="toggleAudio()"
+            class="pixel-panel hover:border-amber-300 text-amber-200 px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-label" class="font-pixel text-[10px] sm:text-xs">SFX: ON</span>
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: PROLOGUE — หน้าปก 16-BIT RPG & คำสาปอายุขัย 90 ปี           -->
+    <!-- ===================================================================== -->
+    <main id="screen-prologue" class="relative z-10 w-full max-w-2xl mx-auto stage-enter">
+        <div class="pixel-panel p-5 sm:p-7 relative overflow-hidden">
+            <div class="text-center mb-4">
+                <div class="inline-flex items-center gap-2 bg-amber-500/15 border border-amber-400/50 text-amber-300 px-3 py-1 text-[10px] sm:text-xs font-pixel tracking-wider uppercase mb-2.5">
+                    <span>★ 16-BIT DARK FANTASY RIDDLE RPG ★</span>
+                </div>
+                <h1 class="text-xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 leading-snug mb-1.5">
+                    7 บททดสอบแห่งมหาสฟิงค์:<br>ปริศนาชี้ชะตาพิชิตหอคอยมังกร
+                </h1>
+                <p class="text-[11px] sm:text-xs font-pixel tracking-wider text-indigo-300">
+                    CURSE OF THE 90-YEAR HOURGLASS
+                </p>
+            </div>
+
+            <!-- ผืนผ้าใบ Pixel Art หน้าปก (สฟิงค์ นาฬิกาทราย และเจ้าหญิงตุ้ย) -->
+            <div class="w-full bg-slate-950 border-2 border-amber-400/60 mb-4 overflow-hidden relative">
+                <canvas id="canvas-prologue" width="320" height="128" class="pixel-canvas w-full h-36 sm:h-44 block"></canvas>
+            </div>
+
+            <!-- ม้วนคัมภีร์กติกาอายุขัย 90 ปี -->
+            <div class="parchment-scroll p-4 sm:p-5 mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-800/30 pb-2 mb-2.5">
+                    <span class="text-xs sm:text-sm font-bold text-amber-950">⏳ พันธสัญญาอายุขัย 90 ปีแห่งมหาสฟิงค์</span>
+                    <span class="font-pixel text-[10px] sm:text-xs bg-rose-900 text-amber-100 px-2 py-0.5">HP: 90 YEARS</span>
+                </div>
+                <div class="space-y-2 text-xs sm:text-[14px] leading-relaxed font-sarabun text-stone-800">
+                    <p>
+                        เจ้าชายถูกจองจำบนยอด <strong>หอคอยมังกร</strong> มีเพียง <strong>“เจ้าหญิงตุ้ย”</strong> ที่กล้าท้าทายปริศนาปรัชญาและตำนานทั้ง <strong>7 ด่าน</strong> ของมหาสฟิงค์!
+                    </p>
+                    <ul class="list-disc pl-5 space-y-1 text-stone-900 font-medium">
+                        <li>เจ้าหญิงมี <strong>อายุขัยติดตัว 90 ปี</strong> (เปรียบดั่งโอกาส 3 ครั้ง ครั้งละ 30 ปี)</li>
+                        <li><strong>ตอบผิด 1 ครั้ง:</strong> สฟิงค์จะสูบอายุขัยไป <strong>30 ปี</strong> ทำให้เจ้าหญิงแก่ชราลง (<span class="text-amber-800 font-bold">วัยสาว ➔ วัยกลางคน ➔ วัยชราถือไม้เท้า</span>)</li>
+                        <li><strong>ตอบถูกในข้อนั้น:</strong> สฟิงค์จะทำตามสัตย์สาบาน <strong>คืนอายุขัยให้กลับมาสาว 90 ปีเต็ม</strong> เพื่อลุยข้อถัดไป!</li>
+                        <li><strong>ตอบผิดครบ 3 ครั้งในข้อเดียว (อายุขัยเหลือ 0 ปี):</strong> เจ้าหญิงจะสิ้นอายุขัยกลายเป็นผงธุลี และต้องเริ่มใหม่พร้อม <strong>สุ่มคัมภีร์คำถามชุดใหม่!</strong></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950/90 border-2 border-amber-400/40 p-3.5 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-indigo-950 border border-amber-400/60 flex items-center justify-center text-xl">👑</div>
+                    <div>
+                        <div class="text-[10px] font-pixel text-amber-300/80 uppercase">HEROINE • AGE 20 (90 YRS LEFT)</div>
+                        <div class="text-sm sm:text-base font-bold text-amber-200">เจ้าหญิงตุ้ย (Princess Tui)</div>
+                    </div>
+                </div>
+                <div class="text-xs text-indigo-200 bg-indigo-950 border border-indigo-400/40 px-3 py-1.5 font-sarabun">
+                    คลังคัมภีร์: <strong>5 ชุด (35 ปริศนา)</strong>
+                </div>
+            </div>
+
+            <button type="button" onclick="startNewAttempt()"
+                class="w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:brightness-110 text-slate-950 font-extrabold py-3.5 px-6 border-2 border-amber-200 shadow-lg text-sm sm:text-base cursor-pointer transition flex items-center justify-center gap-2">
+                <span>⚔️ เริ่มบททดสอบที่ 1 (อายุขัยเต็ม 90 ปี)</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: 7 SPHINX RIDDLE TRIALS — สนามประลอง PIXEL ART & ปริศนา      -->
+    <!-- ===================================================================== -->
+    <section id="screen-trials" class="hidden relative z-10 w-full max-w-4xl mx-auto flex flex-col gap-3 stage-enter">
+
+        <!-- แถบสถานะ RPG HUD ด้านบน -->
+        <header class="pixel-panel p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-bold px-2.5 py-1">
+                        👑 เจ้าหญิงตุ้ย
+                    </span>
+                    <span id="hud-codex-badge" class="bg-indigo-950 border border-indigo-400/50 text-indigo-200 text-xs font-semibold px-2.5 py-1">
+                        📖 คัมภีร์ชุดที่ 1 / 5
+                    </span>
+                    <span id="hud-attempt-badge" class="bg-slate-900 border border-slate-700 text-slate-300 text-xs px-2 py-1 font-pixel">
+                        RUN #1
+                    </span>
+                </div>
+
+                <!-- หลอดอายุขัย 90 ปี (แบ่ง 3 ช่อง ช่องละ 30 ปี) -->
+                <div class="flex flex-wrap items-center gap-2 bg-slate-950 border border-amber-400/50 px-3 py-1.5">
+                    <span class="text-xs font-bold text-amber-200">⏳ อายุขัยคงเหลือ:</span>
+                    <div id="lifespan-blocks-container" class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500 text-slate-950">30ปี</span>
+                        <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500 text-slate-950">30ปี</span>
+                        <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500 text-slate-950">30ปี</span>
+                    </div>
+                    <span id="hud-lifespan-text" class="font-pixel text-xs text-emerald-300 font-bold">90 ปี</span>
+                </div>
+            </div>
+
+            <!-- แถบสถานะวัยของเจ้าหญิง + ความคืบหน้า 7 ด่าน -->
+            <div class="flex flex-wrap items-center justify-between text-xs text-amber-200/90 mb-1.5 gap-1">
+                <span id="hud-princess-age-state" class="font-semibold text-cyan-300">✨ สภาพร่างกาย: วัยสาวแรกรุ่น (พลังเต็มเปี่ยม)</span>
+                <span id="hud-stage-counter" class="font-pixel text-amber-300">STAGE 1 / 7</span>
+            </div>
+            <div id="stage-progress-bars" class="grid grid-cols-7 gap-1.5"></div>
+        </header>
+
+        <!-- ห้องโถงมหาสฟิงค์ (Pixel Art Arena + ปริศนา 6 ตัวเลือก) -->
+        <div id="sphinx-chamber" class="pixel-panel p-4 sm:p-5 relative overflow-hidden">
+
+            <!-- เวทีภาพประกอบ Pixel Art แบบเคลื่อนไหว (เจ้าหญิงตุ้ย VS มหาสฟิงค์) -->
+            <div class="w-full bg-slate-950 border-2 border-amber-400/50 mb-4 relative overflow-hidden">
+                <canvas id="canvas-arena" width="360" height="142" class="pixel-canvas w-full h-40 sm:h-52 block"></canvas>
+                <!-- ป้ายชื่อตัวละครในฉาก Pixel -->
+                <div class="absolute bottom-1.5 left-2 bg-slate-950/85 border border-cyan-400/50 px-2 py-0.5 text-[10px] sm:text-xs text-cyan-200 font-semibold">
+                    <span id="arena-princess-tag">เจ้าหญิงตุ้ย (เหลือ 90 ปี)</span>
+                </div>
+                <div class="absolute bottom-1.5 right-2 bg-slate-950/85 border border-amber-400/50 px-2 py-0.5 text-[10px] sm:text-xs text-amber-300 font-semibold">
+                    มหาสฟิงค์ผู้พิทักษ์
+                </div>
+            </div>
+
+            <!-- หัวข้อด่าน -->
+            <div class="border-b border-amber-400/30 pb-2.5 mb-3">
+                <div id="stage-domain-tag" class="text-[10px] sm:text-xs font-pixel tracking-wider text-amber-300 uppercase mb-0.5">
+                    TRIAL I • SPHINX OF THEBES
+                </div>
+                <h2 id="stage-title" class="text-base sm:text-xl font-bold text-white">
+                    ด่านที่ 1: ปริศนาแห่งกาลเวลา
+                </h2>
+            </div>
+
+            <!-- กล่องคำถามปริศนา -->
+            <div class="bg-slate-950/90 border-2 border-indigo-400/40 p-3.5 sm:p-4 mb-3.5">
+                <p id="stage-question-text" class="text-sm sm:text-[15px] leading-relaxed font-sarabun text-amber-50">
+                    กำลังโหลดคำถาม...
+                </p>
+            </div>
+
+            <!-- กล่องแจ้งเตือนเมื่อโดนสูบอายุขัย 30 ปี -->
+            <div id="sphinx-taunt-box" class="hidden mb-3.5 bg-rose-950/90 border-2 border-rose-500 p-3.5 text-rose-100 text-xs sm:text-sm font-sarabun">
+                <div id="sphinx-drain-headline" class="font-bold text-rose-300 mb-1">
+                    ⏳ มหาสฟิงค์สูบอายุขัยไป 30 ปี! เจ้าหญิงแก่ชราลง!
+                </div>
+                <p id="sphinx-taunt-text"></p>
+            </div>
+
+            <!-- ตัวเลือกทั้ง 6 ข้อ (A - F) -->
+            <div id="choices-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+
+            <!-- กล่องคำอธิบายสัจธรรม & คืนอายุขัยครบ 90 ปีเมื่อตอบถูก -->
+            <div id="stage-wisdom-box" class="hidden mt-4 bg-emerald-950/90 border-2 border-emerald-400 p-4 text-emerald-50 stage-enter">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                        ✨ สัจธรรมเปิดเผย! มหาสฟิงค์คืนอายุขัยให้ครบ 90 ปีเต็ม!
+                    </span>
+                    <span class="font-pixel text-[10px] bg-emerald-400 text-slate-950 px-2 py-0.5 font-bold">
+                        LIFESPAN RESTORED: 90 YRS
+                    </span>
+                </div>
+                <p id="stage-wisdom-text" class="text-xs sm:text-sm leading-relaxed font-sarabun mb-3"></p>
+                <button id="next-trial-btn" type="button"
+                    class="w-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:brightness-110 text-slate-950 font-extrabold py-3 px-5 border border-amber-200 text-sm cursor-pointer transition flex items-center justify-center gap-2">
+                    <span>ก้าวข้ามผ่านประตูศิลาสู่ด่านถัดไป</span>
+                    <span>➔</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: GAME OVER — สิ้นอายุขัย 90 ปี (ผงธุลี & นาฬิกาทรายแตก)     -->
+    <!-- ===================================================================== -->
+    <section id="screen-gameover" class="hidden relative z-10 w-full max-w-xl mx-auto stage-enter">
+        <div class="pixel-panel-crimson p-5 sm:p-7 text-center">
+            <div class="inline-block bg-rose-500/20 border border-rose-400 text-rose-200 px-3 py-1 text-[10px] sm:text-xs font-pixel tracking-wider uppercase mb-2.5">
+                LIFESPAN DEPLETED • 0 YEARS LEFT
+            </div>
+            <h2 class="text-xl sm:text-3xl font-bold text-rose-200 mb-2">
+                สิ้นอายุขัย 90 ปี... กาลเวลากลืนกินเจ้าหญิงแล้ว!
+            </h2>
+
+            <!-- ผืนผ้าใบ Pixel Art ฉากพ่ายแพ้ (นาฬิกาทรายแตก + กองเถ้าธุลี + สฟิงค์) -->
+            <div class="w-full bg-slate-950 border-2 border-rose-500/60 my-3.5 overflow-hidden">
+                <canvas id="canvas-gameover" width="320" height="128" class="pixel-canvas w-full h-36 sm:h-44 block"></canvas>
+            </div>
+
+            <p class="text-xs sm:text-sm font-sarabun text-slate-200 leading-relaxed mb-3.5">
+                เจ้าหญิงตุ้ยถูกสูบอายุขัยครบทั้ง 3 ครั้ง (90 ➔ 60 ➔ 30 ➔ 0 ปี) ใน <strong id="go-stage-info" class="text-amber-300">ด่านที่ 1</strong> ของ <strong id="go-codex-info" class="text-indigo-300">คัมภีร์ชุดที่ 1</strong> จนร่างสลายกลายเป็นผงธุลีแห่งกาลเวลา...
+            </p>
+
+            <div class="bg-slate-950/90 border border-amber-400/40 p-3.5 mb-4 text-xs sm:text-sm font-sarabun text-amber-100">
+                <p class="font-bold text-amber-300 mb-1">⏳ เสียงก้องจากมหาสฟิงค์:</p>
+                <p>
+                    “กาลเวลาหมุนย้อนกลับให้เจ้าฟื้นคืนสู่วัยสาว 90 ปีอีกครั้ง... ทว่าข้าไม่เคยถามปริศนาซ้ำรอยเดิม! <strong>มหาสฟิงค์ได้สับเปลี่ยนคัมภีร์เป็นชุดใหม่แล้ว</strong>”
+                </p>
+            </div>
+
+            <button type="button" onclick="retryWithNewSet()"
+                class="w-full bg-gradient-to-r from-rose-600 via-amber-500 to-amber-400 hover:brightness-110 text-slate-950 font-extrabold py-3.5 px-6 border border-amber-200 shadow-lg text-sm sm:text-base cursor-pointer transition">
+                🔄 ย้อนเวลาคืนวัยสาว 90 ปี &amp; เผชิญคัมภีร์ชุดใหม่
+            </button>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 4: TRUE ENDING — ประตูทองคำเปิดออก เจ้าชายพูดแค่ "ตุ้ย"       -->
+    <!-- ===================================================================== -->
+    <section id="screen-victory" class="hidden relative z-10 w-full max-w-2xl mx-auto py-2 stage-enter">
+        <div class="pixel-panel p-5 sm:p-7 text-center relative overflow-hidden">
+            <div class="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-300/60 text-amber-200 px-3.5 py-1 text-[10px] sm:text-xs font-pixel tracking-wider uppercase mb-3">
+                <span>👑 DRAGON TOWER UNSEALED • THE END</span>
+            </div>
+
+            <!-- ผืนผ้าใบ Pixel Art ฉากจบ (ประตูทองคำหอคอยมังกร + เจ้าหญิงตุ้ย + เจ้าชาย) -->
+            <div class="w-full bg-slate-950 border-2 border-amber-400/70 mb-4 overflow-hidden shadow-[0_0_30px_rgba(253,230,138,0.25)]">
+                <canvas id="canvas-victory" width="340" height="148" class="pixel-canvas w-full h-44 sm:h-52 block"></canvas>
+            </div>
+
+            <p class="text-xs sm:text-sm text-indigo-200 font-sarabun leading-relaxed max-w-lg mx-auto mb-3">
+                บานประตูทองคำมหึมาของหอคอยมังกรเปิดออกท่ามกลางแสงสีทองสว่างจ้า เจ้าหญิงตุ้ยในวัยสาวแรกรุ่นเดินเข้าไปปลดโซ่ตรวนให้เจ้าชาย... เจ้าชายค่อยๆ เงยหน้าขึ้นสบตาเจ้าหญิงท่ามกลางบรรยากาศสุดขลัง แล้วเอ่ยคำพูดเพียงคำเดียวในเกมว่า...
+            </p>
+
+            <!-- บอลลูนคำพูดตลกร้าย: "ตุ้ย" -->
+            <div class="my-3 inline-block bg-white text-slate-950 px-9 py-3.5 border-4 border-amber-400 shadow-[0_0_35px_rgba(253,230,138,0.55)]">
+                <div class="text-4xl sm:text-6xl font-extrabold tracking-wide text-slate-950">
+                    “ตุ้ย”
+                </div>
+            </div>
+
+            <h2 class="text-2xl sm:text-4xl font-pixel font-bold text-amber-300 tracking-wider mt-1 mb-2">
+                จบเกม (THE END)
+            </h2>
+
+            <!-- สรุปสถิติความพยายาม -->
+            <p id="victory-stats-summary" class="text-xs sm:text-sm text-slate-300 font-sarabun max-w-md mx-auto mb-5">
+                เจ้าหญิงตุ้ยยอมตอบคำถามปรัชญาสุดปวดหัวไป 1 รอบ เพียงเพื่อฟังคำว่า “ตุ้ย” คำเดียว
+            </p>
+
+            <!-- กล่องคำแปลลับ (เปิดเมื่อกดปุ่มด้านล่าง) -->
+            <div id="secret-translation-card" class="hidden mb-4 parchment-scroll p-4 sm:p-5 text-left stage-enter">
+                <div class="text-xs font-bold text-amber-950 uppercase tracking-wider mb-1">
+                    📜 คัมภีร์แปลภาษาเจ้าชาย (Secret Love Note)
+                </div>
+                <p class="text-sm sm:text-[15px] leading-relaxed font-sarabun text-stone-800">
+                    “ที่เจ้าชายพูดได้แค่คำว่า <strong>‘ตุ้ย’</strong> คำเดียว ไม่ใช่เพราะเหนื่อยหรือจำบทไม่ได้นะ... แต่เพราะต่อให้โลกนี้จะมีปริศนาปรัชญาซับซ้อนแค่ไหน หรือต้องเสี่ยงเอาอายุขัย 90 ปีไปแลกกับมหาสฟิงค์อีกกี่ร้อยด่าน สุดท้ายแล้วคำตอบเดียวที่เจ้าชายคนนี้ต้องการและรักที่สุด ก็มีแค่คำว่า <strong>‘ตุ้ย’</strong> คนเดียวเท่านั้นแหละ 👑❤️”
+                </p>
+                <p class="text-xs font-bold text-indigo-950 mt-2">
+                    — รักตุ้ยนะ เจ้าหญิงผู้พิชิตปริศนามหาสฟิงค์ของเค้า 💙✨
+                </p>
+            </div>
+
+            <!-- แถวปุ่มด้านล่าง -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                <button type="button" onclick="resetToPrologue()"
+                    class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-amber-200 font-semibold px-4 py-2 text-xs cursor-pointer transition">
+                    🔄 กลับสู่หน้าคัมภีร์เริ่มต้น
+                </button>
+
+                <button type="button" onclick="toggleSecretNote()"
+                    class="w-full sm:w-auto bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 font-medium px-3.5 py-2 text-xs cursor-pointer transition">
+                    [ 📜 เปิดคัมภีร์แปลภาษาเจ้าชาย (Secret Note) ]
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // =====================================================================
+        // 1. คลังคัมภีร์คำถาม 5 ชุดเต็ม x 7 ด่าน = 35 คำถามปรัชญาและตำนาน
+        // =====================================================================
+        const QUESTION_CODEX_SETS = [
+            // -----------------------------------------------------------------
+            // ชุดที่ 1: คัมภีร์แห่งเอกภพและตัวตน (The Codex of Self & Cosmos)
+            // -----------------------------------------------------------------
+            {
+                id: 1,
+                name: 'คัมภีร์แห่งเอกภพและตัวตน (The Codex of Self & Cosmos)',
+                stages: [
+                    {
+                        domain: 'TRIAL I • SPHINX OF THEBES',
+                        title: 'ด่านที่ 1: ปริศนาแห่งสรรพสัตว์และกาลเวลา',
+                        question: 'มหาสฟิงค์แห่งนครธีบส์เอ่ยถามว่า: “สิ่งใดในยามรุ่งอรุณของชีวิตเดินด้วยสี่เท้า ในยามเที่ยงวันอันรุ่งโรจน์เดินด้วยสองเท้า และในยามสนธยาแห่งชีวิตเดินด้วยสามเท้า ทว่ายิ่งมีเท้ามากเท่าใด พละกำลังของมันกลับยิ่งอ่อนแรงลงเท่านั้น?”',
+                        choices: [
+                            'A. มนุษย์ — ผู้คลานในวัยทารก ยืนหยัดในวัยหนุ่มสาว และพึ่งพาไม้เท้าในวัยชรา',
+                            'B. ดวงอาทิตย์ — ที่แผดแสงสี่ทิศยามเช้า สองทิศยามเที่ยง และริบหรี่ยามอัสดง',
+                            'C. กาลเวลา — ที่เริ่มต้นอย่างเชื่องช้า เร่งเร้าในปัจจุบัน และหยุดนิ่งในอดีต',
+                            'D. ราชสีห์แห่งเนเมีย — ที่ซ่อนกรงเล็บยามล่าและกางกรงเล็บยามสิ้นลม',
+                            'E. เงาของต้นไม้ — ที่ทอดยาวในยามเช้า หดสั้นยามเที่ยง และเลือนหายยามค่ำ',
+                            'F. สายน้ำแห่งแม่น้ำไนล์ — ที่แยกออกเป็นสี่แคว สองสาย และสามปากแม่น้ำ'
+                        ],
+                        correct: 0,
+                        insight: 'นี่คือปริศนาดั้งเดิมของสฟิงค์แห่งธีบส์: “มนุษย์” คือสิ่งเดียวที่เปลี่ยนจำนวนขาตามช่วงวัย และพละกำลังจะถดถอยลงเมื่อต้องอาศัยไม้เท้าเป็นขาที่สามในยามชรา'
+                    },
+                    {
+                        domain: 'TRIAL II • SHIP OF THESEUS',
+                        title: 'ด่านที่ 2: ปฏิทรรศน์แห่งเรือของเธเซอุส',
+                        question: 'หากเรือไม้ของวีรบุรุษเธเซอุสถูกเปลี่ยนไม้กระดานทีละแผ่นจนครบทุกชิ้นส่วนตลอดการเดินทาง และไม้เก่าทั้งหมดถูกนำไปประกอบเป็นเรืออีกลำหนึ่ง ตามอภิปรัชญาของอริสโตเติล อะไรคือ “ตัวตนที่แท้จริง” ของเรือลำแรก?',
+                        choices: [
+                            'A. ไม้กระดานแผ่นแรกสุดที่วางกระดูกงูเท่านั้น ส่วนอื่นล้วนเป็นของปลอม',
+                            'B. เรือลำที่ประกอบจากเศษไม้เก่าผุพัง เพราะสสารย่อมสำคัญกว่าจุดมุ่งหมาย',
+                            'C. รูปแบบ (Form) และความต่อเนื่องของเจตจำนงหน้าที่ที่เรือลำนั้นดำรงอยู่',
+                            'D. ไม่มีเรือลำใดมีอยู่จริง เพราะทุกสิ่งในเอกภพเป็นเพียงภาพลวงตาของจิต',
+                            'E. ชื่อเรียกที่มนุษย์ตั้งขึ้น หากเปลี่ยนชื่อเรือ ตัวตนของเรือย่อมดับสูญทันที',
+                            'F. ท้องทะเลที่รองรับเรือ เพราะภาชนะย่อมกำหนดตัวตนของสิ่งที่ลอยอยู่'
+                        ],
+                        correct: 2,
+                        insight: 'อริสโตเติลชี้ว่า “สาเหตุเชิงรูปแบบ (Formal Cause)” และความต่อเนื่องของเจตจำนงคือแก่นแท้ของตัวตน แม้สสารจะเปลี่ยนไปตามกาลเวลา เช่นเดียวกับความรักที่เติบโตแต่ยังคงเป็นรักเดิม'
+                    },
+                    {
+                        domain: 'TRIAL III • PLATO’S ALLEGORY OF THE CAVE',
+                        title: 'ด่านที่ 3: อุปมาเรื่องถ้ำของเพลโต',
+                        question: 'นักโทษผู้ถูกล่ามโซ่ในถ้ำมืดมาตั้งแต่เกิด มองเห็นเพียงเงาบนผนังถ้ำและเชื่อว่าเงานั้นคือความจริงทั้งหมด เมื่อเขาถูกปลดปล่อยออกมาเห็นแสงอาทิตย์ภายนอก เหตุใดผู้คนในถ้ำจึงมองว่าเขากลายเป็นคนบ้าเมื่อเขากลับไปเล่าความจริง?',
+                        choices: [
+                            'A. เพราะแสงอาทิตย์ทำให้ดวงตาของเขาบอดสนิทจนมองไม่เห็นเงาในถ้ำอีกต่อไป',
+                            'B. เพราะมนุษย์มักยึดติดกับภาพลวงตาที่คุ้นเคย และหวาดกลัวสัจธรรมที่ทำลายโลกใบเดิมของตน',
+                            'C. เพราะเงาบนผนังถ้ำคือโลกแห่งแบบ (World of Forms) ที่สูงส่งกว่าแสงอาทิตย์',
+                            'D. เพราะภาษาของโลกภายนอกไม่สามารถอธิบายรูปทรงเรขาคณิตในถ้ำได้',
+                            'E. เพราะผู้คุมถ้ำได้ร่ายมนตร์สะกดจิตให้นักโทษทุกคนเกลียดชังแสงสว่าง',
+                            'F. เพราะความจริงภายนอกถ้ำเป็นเพียงความฝันซ้อนฝันที่ไม่มีวันพิสูจน์ได้'
+                        ],
+                        correct: 1,
+                        insight: 'อุปมาเรื่องถ้ำของเพลโตสะท้อนธรรมชาติมนุษย์: ผู้ที่คุ้นชินกับความมืดและมายาคติมักต่อต้านผู้ที่นำแสงสว่างแห่งปัญญามาเปิดเผยความจริง'
+                    },
+                    {
+                        domain: 'TRIAL IV • TAOIST PHILOSOPHY',
+                        title: 'ด่านที่ 4: วิถีแห่งเต๋าและความว่างเปล่า',
+                        question: 'คัมภีร์เต๋าเต๋อจิงกล่าวว่า “เราปั้นดินเหนียวให้เป็นภาชนะ แต่ประโยชน์ของภาชนะนั้นอยู่ที่ความว่างเปล่าภายใน” ปริศนานี้ต้องการสื่อถึงสัจธรรมข้อใดในการเอาชนะอุปสรรคที่แข็งแกร่งที่สุด?',
+                        choices: [
+                            'A. การทำลายภาชนะทิ้งคือหนทางเดียวที่จะเข้าถึงความว่างเปล่าอันเป็นนิรันดร์',
+                            'B. ความอ่อนโยนและการเปิดพื้นที่ว่างย่อมโอบรับและสยบความแข็งกร้าวได้เสมอ',
+                            'C. สิ่งที่มองไม่เห็นย่อมไร้ค่าเมื่อเทียบกับดินเหนียวที่จับต้องได้จริง',
+                            'D. ผู้ที่ครอบครองภาชนะมากที่สุดคือผู้ที่เข้าใจความว่างเปล่าอย่างแท้จริง',
+                            'E. การปั้นดินเหนียวต้องใช้ไฟแรงกล้าฉันใด ปัญญาก็ต้องใช้ความโกรธเกรี้ยวฉันนั้น',
+                            'F. ความว่างเปล่าคือความเกียจคร้านที่ไม่ต้องลงมือกระทำสิ่งใดเลยตลอดชีวิต'
+                        ],
+                        correct: 1,
+                        insight: 'ปรัชญาเต๋าสอนเรื่อง “อู๋เหวย (Wu Wei)” และพลังของความอ่อนโยน: ความว่างภายในทำให้เกิดประโยชน์ และน้ำที่อ่อนนุ่มสามารถกัดกร่อนศิลาที่แข็งแกร่งที่สุดได้'
+                    },
+                    {
+                        domain: 'TRIAL V • ZENO’S PARADOX',
+                        title: 'ด่านที่ 5: ปฏิทรรศน์แห่งอคิลลีสและเต่า',
+                        question: 'นักรบอคิลลีสผู้วิ่งเร็วปานสายฟ้าแข่งวิ่งกับเต่าโดยต่อให้เต่าออกตัวไปก่อน เซโนอ้างว่าอคิลลีสไม่มีวันแซงเต่าได้ เพราะทุกครั้งที่อคิลลีสวิ่งถึงจุดที่เต่าเคยอยู่ เต่าก็จะขยับไปข้างหน้าอีกนิดเสมอ คณิตศาสตร์ยุคใหม่หักล้างกลลวงทางตรรกะนี้ด้วยแนวคิดใด?',
+                        choices: [
+                            'A. เต่าหยุดเดินกลางคันเพราะละอายใจในความเร็วของนักรบอคิลลีส',
+                            'B. ผลบวกของอนุกรมอนันต์ที่มีค่าลดลงเรื่อยๆ สามารถลู่เข้าสู่ผลรวมที่จำกัดได้',
+                            'C. กาลเวลาในสนามแข่งถูกหยุดนิ่งด้วยอำนาจของทวยเทพแห่งโอลิมปัส',
+                            'D. ระยะทางไม่สามารถแบ่งครึ่งได้เกินกว่าเจ็ดครั้งตามกฎเรขาคณิตโบราณ',
+                            'E. ความเร็วของอคิลลีสเพิ่มขึ้นเป็นอนันต์จนทำลายเส้นแบ่งของมิติเวลา',
+                            'F. เต่าและอคิลลีสวิ่งอยู่บนระนาบคู่ขนานที่ไม่มีวันบรรจบกันได้'
+                        ],
+                        correct: 1,
+                        insight: 'อนุกรมเรขาคณิตอนันต์ (Infinite Convergent Series) พิสูจน์ว่าแม้จะแบ่งเวลาและระยะทางออกเป็นส่วนย่อยนับไม่ถ้วน แต่ผลรวมทั้งหมดมีค่าจำกัด อคิลลีสจึงแซงเต่าได้ในเวลาอันสั้น!'
+                    },
+                    {
+                        domain: 'TRIAL VI • ORPHEUS IN THE UNDERWORLD',
+                        title: 'ด่านที่ 6: คำสาปแห่งพิณของออร์ฟิอุส',
+                        question: 'ฮาเดสอนุญาตให้ออร์ฟิอุสพายูริดิซีกลับจากปรโลกได้ โดยมีเงื่อนไขเดียวคือ “ห้ามหันหลังกลับไปมองนางจนกว่าจะพ้นเขตเงามืด” เหตุใดออร์ฟิอุสจึงพ่ายแพ้ทั้งที่อีกเพียงก้าวเดียวจะพ้นปากถ้ำปรโลกแล้ว?',
+                        choices: [
+                            'A. เพราะพิณทองคำของเขาขาดสะบั้นลงทำให้มนตร์สะกดเทพฮาเดสคลายตัว',
+                            'B. เพราะความหวาดระแวงและความไม่ไว้วางใจในคำสัญญา เอาชนะศรัทธาที่มีต่อคนรัก',
+                            'C. เพราะยูริดิซีร้องเรียกให้เขาหันกลับมาช่วยนางจากเงามืดที่ดึงขาไว้',
+                            'D. เพราะเทพเฮอร์มีสจงใจผลักไหล่เขาให้หันกลับไปมองตามคำสั่งของซุส',
+                            'E. เพราะแสงสว่างจากปากถ้ำสะท้อนเงาของนางให้ปรากฏบนผนังหินเบื้องหน้า',
+                            'F. เพราะเขาลืมเงื่อนไขของเทพฮาเดสหลังจากเดินผ่านแม่น้ำสติกซ์'
+                        ],
+                        correct: 1,
+                        insight: 'โศกนาฏกรรมของออร์ฟิอุสคือบทเรียนเรื่อง “ศรัทธาและความไว้วางใจ”: ความสงสัยเพียงเสี้ยววินาทีทำลายสิ่งที่เดินทางฝ่าฟันมาทั้งชีวิต'
+                    },
+                    {
+                        domain: 'TRIAL VII • OUROBOROS',
+                        title: 'ด่านที่ 7: งูอูโรโบรอสผู้กลืนหางตนเอง',
+                        question: 'หน้าประตูหอคอยมังกรปรากฏสัญลักษณ์ “อูโรโบรอส (Ouroboros)” — พญานาคที่ขดเป็นวงกลมและกัดกินหางของตนเองอยู่ชั่วนิรันดร์ สัญลักษณ์นี้สื่อถึงปริศนาสุดท้ายของเอกภพข้อใด?',
+                        choices: [
+                            'A. ความหิวโหยที่ไร้ที่สิ้นสุดของอสุรกายผู้ทำลายล้างทุกสรรพสิ่งจนสูญสิ้น',
+                            'B. วัฏจักรนิรันดร์ที่จุดจบและจุดเริ่มต้นหลอมรวมเป็นหนึ่งเดียวกันไม่รู้จบ',
+                            'C. การลงทัณฑ์ตนเองของเทพเจ้าที่ทรยศต่อกฎเกณฑ์แห่งสรวงสวรรค์',
+                            'D. ความโง่เขลาของสิ่งมีชีวิตที่ทำร้ายตนเองโดยไม่รู้ว่านั่นคือส่วนหนึ่งของตน',
+                            'E. เส้นแบ่งเขตแดนระหว่างโลกมนุษย์และนรกภูมิที่ห้ามผู้ใดก้าวข้าม',
+                            'F. ความตายที่ปิดฉากทุกเรื่องราวอย่างสมบูรณ์โดยไม่มีวันหวนคืน'
+                        ],
+                        correct: 1,
+                        insight: 'อูโรโบรอสเป็นสัญลักษณ์โบราณแห่งนิรันดรภาพ (Eternity): ในทุกจุดจบย่อมซ่อนเมล็ดพันธุ์ของการเริ่มต้นใหม่เสมอ ประตูสู่เจ้าชายเปิดออกแล้ว!'
+                    }
+                ]
+            },
+
+            // -----------------------------------------------------------------
+            // ชุดที่ 2: ตราชั่งแห่งความจริงและภาพลวงตา (The Scales of Truth & Illusion)
+            // -----------------------------------------------------------------
+            {
+                id: 2,
+                name: 'ตราชั่งแห่งความจริงและภาพลวงตา (The Scales of Truth & Illusion)',
+                stages: [
+                    {
+                        domain: 'TRIAL I • EPIMENIDES PARADOX',
+                        title: 'ด่านที่ 1: ปฏิทรรศน์แห่งคนโกหก',
+                        question: 'นักปราชญ์เอพิเมนิเดสชาวเกาะครีตประกาศก้องวิหารว่า “ชาวเกาะครีตทุกคนพูดโกหกเสมอ” หากพิจารณาตามหลักตรรกศาสตร์อย่างเคร่งครัด ประโยคนี้เผยให้เห็นสัจธรรมใด?',
+                        choices: [
+                            'A. ประโยคนี้เป็นความจริงสมบูรณ์ และชาวเกาะครีตทุกคนไม่เคยพูดความจริงเลย',
+                            'B. ประโยคนี้ไม่อาจเป็นจริงได้ เพราะหากเป็นจริง ผู้พูดซึ่งเป็นชาวครีตก็กำลังโกหกอยู่',
+                            'C. ชาวเกาะครีตทุกคนพูดความจริงยกเว้นเอพิเมนิเดสเพียงคนเดียวเท่านั้น',
+                            'D. ความจริงและความเท็จเป็นสิ่งเดียวกันขึ้นอยู่กับว่าใครเป็นผู้มีอำนาจตัดสิน',
+                            'E. เอพิเมนิเดสไม่ใช่ชาวเกาะครีตที่แท้จริงแต่เป็นเทพจำแลงกายลงมา',
+                            'F. คำพูดทุกคำในโลกนี้ล้วนเป็นเท็จเมื่อเวลาผ่านไปเกินหนึ่งทศวรรษ'
+                        ],
+                        correct: 1,
+                        insight: 'นี่คือปฏิทรรศน์การอ้างอิงตนเอง (Self-Reference Paradox): หากประโยคนั้นเป็นจริง มันจะขัดแย้งกับตัวเองทันที แสดงว่าต้องมีชาวเกาะครีตอย่างน้อยบางคนที่พูดความจริง!'
+                    },
+                    {
+                        domain: 'TRIAL II • SCHRÖDINGER’S THOUGHT EXPERIMENT',
+                        title: 'ด่านที่ 2: กล่องปิดผนึกแห่งความน่าจะเป็น',
+                        question: 'ในกล่องเหล็กปิดสนิทมีแมวหนึ่งตัวกับกลไกที่อาจทำงานหรือไม่ทำงานด้วยโอกาสเท่ากัน ตามการตีความเชิงปรัชญาควอนตัม ก่อนที่เราจะเปิดฝากล่องออกดู สถานะของแมวในกล่องเปรียบได้กับสิ่งใด?',
+                        choices: [
+                            'A. แมวได้ตายไปแล้วตั้งแต่เสี้ยววินาทีแรกที่ฝากล่องถูกปิดสนิท',
+                            'B. การซ้อนทับของสถานะ (Superposition) ที่ทั้งเป็นและตาย จนกว่าผู้สังเกตจะเข้าไปรับรู้',
+                            'C. แมวสามารถหายตัวทะลุผ่านผนังกล่องเหล็กออกมาได้ตามกฎแรงโน้มถ่วง',
+                            'D. กลไกในกล่องจะไม่ทำงานตราบใดที่ไม่มีใครเอ่ยชื่อแมวตัวนั้นออกมา',
+                            'E. ความจริงขึ้นอยู่กับโชคชะตาที่ถูกกำหนดไว้ล่วงหน้าก่อนสร้างกล่องเหล็ก',
+                            'F. ผู้สังเกตภายนอกไม่มีวันรู้ความจริงได้เลยแม้จะเปิดกล่องออกดูแล้วก็ตาม'
+                        ],
+                        correct: 1,
+                        insight: 'การทดลองทางความคิดของชเรอดิงเงอร์ชี้ให้เห็นบทบาทของ “การสังเกตการณ์ (Observation)”: ความจริงหลายอย่างในชีวิตยังเปิดกว้างในภาวะซ้อนทับ จนกว่าเราจะกล้าเปิดใจเผชิญหน้า'
+                    },
+                    {
+                        domain: 'TRIAL III • ODYSSEUS & THE SIRENS',
+                        title: 'ด่านที่ 3: บทเพลงแห่งไซเรนของโอดิสซีอุส',
+                        question: 'โอดิสซีอุสต้องการฟังบทเพลงมรณะของเหล่าไซเรนโดยไม่ยอมให้เรือพุ่งชนโขดหิน เขาวางแผนเอาชนะกิเลสและความลุ่มหลงอันรุนแรงนี้ด้วยปัญญาวิธีใด?',
+                        choices: [
+                            'A. อุดหูตนเองด้วยขี้ผึ้งและสั่งให้ลูกเรือทุกคนเปิดหูฟังบทเพลงแทน',
+                            'B. อุดหูของลูกเรือด้วยขี้ผึ้ง และสั่งให้มัดตัวเขาไว้กับเสากระโดงเรืออย่างแน่นหนา',
+                            'C. ร้องเพลงแข่งกับเหล่าไซเรนให้ดังกว่าเพื่อกลบเสียงเรียกอันเย้ายวน',
+                            'D. หลับตาลงแล้วอธิษฐานต่อเทพีอาธีนาให้พัดพาเรือข้ามมหาสมุทรไป',
+                            'E. สละเรือลำใหญ่ทิ้งแล้วว่ายน้ำฝ่าคลื่นยักษ์ไปเพียงลำพัง',
+                            'F. ยิงธนูไฟใส่เกาะของเหล่าไซเรนก่อนที่เสียงเพลงจะลอยมาถึงเรือ'
+                        ],
+                        correct: 1,
+                        insight: 'ปัญญาของโอดิสซีอุสคือ “การตระหนักรู้ในความอ่อนแอของตนเอง (Pre-commitment)”: เราไม่อาจพึ่งพาพลังใจในวินาทีที่กิเลสครอบงำได้ จึงต้องวางกรอบป้องกันไว้ล่วงหน้า'
+                    },
+                    {
+                        domain: 'TRIAL IV • SUNYATA (EMPTINESS)',
+                        title: 'ด่านที่ 4: สุญญตาและความอิงอาศัยกัน',
+                        question: 'ในปรัชญาตะวันออก คำว่า “สุญญตา (ความว่าง)” ไม่ได้หมายถึงความสูญเปล่าที่ไม่มีอะไรเลย แต่หมายถึงสัจธรรมข้อใดที่เชื่อมโยงทุกชีวิตเข้าด้วยกัน?',
+                        choices: [
+                            'A. การปฏิเสธความรักและความสัมพันธ์ทั้งหมดเพื่ออยู่เหนือความรู้สึก',
+                            'B. สรรพสิ่งล้วนว่างจากตัวตนที่แยกขาดอย่างโดดเดี่ยว แต่ดำรงอยู่ได้เพราะอิงอาศัยกัน',
+                            'C. โลกวัตถุเป็นเพียงภาพฉายจากดวงดาวที่ไม่มีผลต่อจิตใจมนุษย์',
+                            'D. ความเงียบงันคือคำตอบเดียวของทุกคำถามที่มนุษย์ไม่ควรเอ่ยปากถาม',
+                            'E. การทำลายความทรงจำในอดีตทั้งหมดเพื่อให้จิตใจว่างเปล่าเหมือนกระดาษขาว',
+                            'F. สรรพสิ่งเกิดขึ้นเองลอยๆ โดยปราศจากเหตุและปัจจัยใดๆ เกื้อหนุน'
+                        ],
+                        correct: 1,
+                        insight: 'สุญญตาคือ “อิทัปปัจจยตา (Interdependence)”: ไม่มีสิ่งใดดำรงอยู่ได้โดยลำพังอย่างเอกเทศ ดอกไม้ผลิบานได้เพราะมีแสงแดด ดิน และสายฝนเกื้อกูลกัน'
+                    },
+                    {
+                        domain: 'TRIAL V • SEVEN BRIDGES OF KÖNIGSBERG',
+                        title: 'ด่านที่ 5: ปริศนาสะพานทั้งเจ็ดแห่งเคอนิกส์แบร์ก',
+                        question: 'เมืองโบราณมีเกาะและฝั่งแม่น้ำ 4 แห่ง เชื่อมกันด้วยสะพาน 7 แห่ง โดยทุกจุดเชื่อมต่อมีจำนวนสะพานเป็น “เลขคี่” นักคณิตศาสตร์ออยเลอร์พิสูจน์ว่าเหตุใดจึงไม่มีใครเดินข้ามสะพานทุกแห่งเพียงครั้งเดียวได้ครบ?',
+                        choices: [
+                            'A. เพราะสะพานแห่งที่เจ็ดถูกทำลายลงด้วยพายุฤดูหนาวก่อนเริ่มเดิน',
+                            'B. เพราะกราฟที่มีจุดยอดระดับคี่ (Odd Degree) เกินกว่า 2 จุด ย่อมไม่มีเส้นทางเดินต่อเนื่องครบทุกเส้น',
+                            'C. เพราะมนุษย์ไม่สามารถเดินวนกลับมาที่จุดเริ่มต้นได้หากข้ามแม่น้ำเกินสองครั้ง',
+                            'D. เพราะระยะทางรวมของสะพานทั้งเจ็ดยาวเกินกว่ากำลังขาของมนุษย์จะเดินได้ในวันเดียว',
+                            'E. เพราะต้องใช้เรือพายข้ามแม่น้ำอย่างน้อยหนึ่งครั้งจึงจะเชื่อมเส้นทางได้',
+                            'F. เพราะตัวเลข 7 เป็นจำนวนเฉพาะที่ไม่สามารถหารด้วยสองได้ลงตัว'
+                        ],
+                        correct: 1,
+                        insight: 'ทฤษฎีกราฟของออยเลอร์ (Eulerian Path) ไขปริศนานี้: ทุกครั้งที่เดินผ่านจุดใดจุดหนึ่ง ต้องมี 1 เส้นทางเข้าและ 1 เส้นทางออก (เป็นคู่) จึงมีจุดเริ่มต้นและจุดจบได้ไม่เกิน 2 จุดที่มีเส้นทางเป็นเลขคี่'
+                    },
+                    {
+                        domain: 'TRIAL VI • PANDORA’S BOX',
+                        title: 'ด่านที่ 6: สิ่งสุดท้ายในหีบของแพนโดรา',
+                        question: 'เมื่อแพนโดราเปิดหีบต้องห้าม ความชั่วร้าย โรคภัย และความทุกข์ทรมานทั้งหมดได้พุ่งออกไปปกคลุมโลกมนุษย์ ทว่ามีสิ่งหนึ่งที่ยังคงหลงเหลืออยู่ก้นหีบ สิ่งนั้นคืออะไร?',
+                        choices: [
+                            'A. ความแค้น — เพื่อคอยเตือนให้มนุษย์จดจำผู้ที่ทำร้ายตน',
+                            'B. ความหวัง (Elpis) — พลังอันเงียบงันที่หล่อเลี้ยงให้มนุษย์กล้ามีชีวิตอยู่ท่ามกลางความมืด',
+                            'C. ความลืมเลือน — เพื่อลบความทรงจำอันเจ็บปวดให้หมดสิ้นไป',
+                            'D. ความเย่อหยิ่ง — เพื่อให้มนุษย์กล้าท้าทายอำนาจของทวยเทพ',
+                            'E. ความเงียบงัน — เพื่อปลอบประโลมผู้ที่สูญเสียทุกสิ่งในชีวิต',
+                            'F. ความร่ำรวย — เพื่อชดเชยความทุกข์ยากทั้งหมดที่หลุดออกไป'
+                        ],
+                        correct: 1,
+                        insight: 'แม้ความทุกข์ทั้งหมดจะหลุดออกไปสู่โลก แต่ “ความหวัง” ยังคงอยู่กับมนุษย์เสมอ เพื่อให้เรามีแรงก้าวผ่านค่ำคืนที่มืดมิดที่สุดไปได้'
+                    },
+                    {
+                        domain: 'TRIAL VII • THE PARADOX OF IMMORTALITY',
+                        title: 'ด่านที่ 7: คำสาปแห่งความเป็นอมตะ',
+                        question: 'นักปราชญ์ผู้แสวงหาความเป็นอมตะค้นพบน้ำอมฤต ทว่าเขากลับเทมันทิ้งลงพื้นดินพร้อมกล่าวว่า “ความตายต่างหากที่ทำให้ชีวิตมีความหมาย” เหตุใดเขาจึงสรุปเช่นนั้น?',
+                        choices: [
+                            'A. เพราะน้ำอมฤตมีรสขมฝาดเกินกว่าที่ลิ้นของมนุษย์จะทนรับได้',
+                            'B. เพราะความจำกัดของเวลาทำให้ทุกการตัดสินใจ ทุกการพบเจอ และความรักมีคุณค่าอันประเมินไม่ได้',
+                            'C. เพราะผู้ที่เป็นอมตะจะสูญเสียความสามารถในการมองเห็นสีสันของโลก',
+                            'D. เพราะกฎของธรรมชาติบังคับให้ผู้ที่ดื่มน้ำอมฤตต้องกลายเป็นหินในหนึ่งร้อยปี',
+                            'E. เพราะความทรงจำของมนุษย์จุเรื่องราวได้เพียงหนึ่งชั่วอายุคนเท่านั้น',
+                            'F. เพราะเทพเจ้าจะส่งอสุรกายมาตามล่าผู้ที่บังอาจครอบครองความเป็นอมตะ'
+                        ],
+                        correct: 1,
+                        insight: 'ความตระหนักรู้ในความไม่เที่ยง (Mortality) คือสิ่งที่ปลุกให้เราเห็นคุณค่าของ “ปัจจุบันขณะ”: เพราะเวลามีจำกัด การเลือกใช้เวลากับใครสักคนจึงล้ำค่ายิ่งกว่านิรันดร์'
+                    }
+                ]
+            },
+
+            // -----------------------------------------------------------------
+            // ชุดที่ 3: เขาวงกตแห่งกาลเวลาและเจตจำนงเสรี (Labyrinth of Time & Free Will)
+            // -----------------------------------------------------------------
+            {
+                id: 3,
+                name: 'เขาวงกตแห่งกาลเวลาและเจตจำนงเสรี (Labyrinth of Time & Free Will)',
+                stages: [
+                    {
+                        domain: 'TRIAL I • LAPLACE’S DEMON',
+                        title: 'ด่านที่ 1: ปิศาจผู้หยั่งรู้ของลาปลาส',
+                        question: 'นักคณิตศาสตร์ลาปลาสจินตนาการถึง “ปิศาจ” ที่ล่วงรู้ตำแหน่งและแรงกระทำของทุกอะตอมในเอกภพ ณ ขณะหนึ่ง ซึ่งจะทำให้มันมองเห็นทั้งอดีตและอนาคตอย่างแม่นยำ แนวคิดนี้ตั้งคำถามท้าทายมนุษย์ในเรื่องใดมากที่สุด?',
+                        choices: [
+                            'A. อะตอมมีขนาดเล็กเกินกว่าที่ดวงตาของมนุษย์จะมองเห็นด้วยกล้องจุลทรรศน์',
+                            'B. หากทุกอย่างถูกกำหนดด้วยกฎฟิสิกส์ตั้งแต่ต้นแล้ว “เจตจำนงเสรี (Free Will)” ของเรามีอยู่จริงหรือไม่',
+                            'C. เอกภพกำลังขยายตัวเร็วกว่าความเร็วแสงจนไม่มีปิศาจตนใดคำนวณทัน',
+                            'D. อดีตสามารถเปลี่ยนแปลงได้หากเราปรับตำแหน่งของอะตอมเพียงตัวเดียว',
+                            'E. คณิตศาสตร์เป็นภาษาที่เทพเจ้าสร้างขึ้นเพื่อหลอกลวงนักวิทยาศาสตร์',
+                            'F. ปิศาจของลาปลาสคือผู้สร้างหลุมดำที่กลืนกินกาลเวลาทั้งหมด'
+                        ],
+                        correct: 1,
+                        insight: 'นี่คือหัวใจของปรัชญานิยัตินิยม (Determinism vs. Free Will): แม้จักรวาลจะมีกฎเกณฑ์ แต่ความงดงามของมนุษย์คือการเลือกความหมายและรับผิดชอบต่อการตัดสินใจของตนเอง'
+                    },
+                    {
+                        domain: 'TRIAL II • LABYRINTH OF THE MINOTAUR',
+                        title: 'ด่านที่ 2: เส้นด้ายแดงแห่งอาริแอดเน',
+                        question: 'วีรบุรุษเธเซอุสเดินเข้าสู่เขาวงกตอันซับซ้อนเพื่อปราบมิโนทอร์ สิ่งที่ช่วยให้เขากลับออกมาสู่แสงสว่างได้ไม่ใช่เพียงคมดาบ แต่คือ “ม้วนด้ายแดงของเจ้าหญิงอาริแอดเน” ในเชิงจิตวิทยา ด้ายแดงเส้นนี้เปรียบได้กับสิ่งใด?',
+                        choices: [
+                            'A. อาวุธลับที่สามารถรัดคออสุรกายมิโนทอร์ให้สิ้นใจในพริบตา',
+                            'B. สติสัมปชัญญะและความผูกพันที่คอยยึดโยงตัวตนไม่ให้หลงทางในความมืดมิดของจิตใจ',
+                            'C. แผนที่วิเศษที่เปลี่ยนกำแพงหินของเขาวงกตให้กลายเป็นแก้วใส',
+                            'D. โชคชะตาที่บังคับให้มนุษย์ต้องเดินย่ำอยู่กับที่โดยไม่อาจก้าวไปข้างหน้า',
+                            'E. ความโกรธแค้นที่ผลักดันให้นักรบทำลายกำแพงทุกด้านจนพังทลาย',
+                            'F. มนตร์สะกดที่ทำให้มิโนทอร์หลับใหลไปตลอดกาล'
+                        ],
+                        correct: 1,
+                        insight: 'ด้ายแดงของอาริแอดเน (Ariadne’s Thread) คือสัญลักษณ์ของ “สติและการเชื่อมโยง”: ในเขาวงกตแห่งชีวิต การมีคนที่เรารักเป็นจุดยึดเหนี่ยวทำให้เราไม่หลงทาง'
+                    },
+                    {
+                        domain: 'TRIAL III • WHEEL OF FORTUNE',
+                        title: 'ด่านที่ 3: วงล้อแห่งโชคชะตา (Rota Fortunae)',
+                        question: 'นักปรัชญาโบเอธิอุสกล่าวถึง “วงล้อแห่งโชคชะตา” ที่หมุนวนพาผู้คนขึ้นสู่จุดสูงสุดและเหวี่ยงลงสู่จุดต่ำสุดอยู่เสมอ เขาแนะนำให้มนุษย์ยืนอยู่ ณ ตำแหน่งใดของวงล้อเพื่อไม่ให้จิตใจหวั่นไหว?',
+                        choices: [
+                            'A. เกาะติดอยู่บนยอดสูงสุดของวงล้อและใช้กำลังหยุดการหมุนของมันไว้',
+                            'B. ยืนอยู่ที่ “จุดศูนย์กลาง (The Hub)” ของวงล้อ ซึ่งนิ่งสงบและไม่ถูกเหวี่ยงตามการหมุน',
+                            'C. กระโดดออกจากวงล้อเพื่อหนีออกจากโลกแห่งความเป็นจริงตลอดกาล',
+                            'D. นอนราบอยู่ใต้ฐานวงล้อเพื่อไม่ให้ใครมองเห็นการมีอยู่ของตน',
+                            'E. หมุนวงล้อให้เร็วขึ้นกว่าเดิมเพื่อทำลายกฎแห่งโชคชะตา',
+                            'F. ยอมจำนนต่อแรงเหวี่ยงและปล่อยให้โชคชะตาพัดพาไปอย่างไร้จุดหมาย'
+                        ],
+                        correct: 1,
+                        insight: 'จุดศูนย์กลางของวงล้อ (The Axis) คือจุดเดียวที่ไม่เคลื่อนที่ตามกระแสความผันผวนภายนอก เปรียบได้กับจิตใจที่ตั้งมั่นในปัญญาและคุณค่าภายใน'
+                    },
+                    {
+                        domain: 'TRIAL IV • GRANDFATHER PARADOX',
+                        title: 'ด่านที่ 4: ปฏิทรรศน์แห่งการย้อนเวลา',
+                        question: 'หากนักเดินทางข้ามเวลาย้อนกลับไปในอดีตและขัดขวางไม่ให้ปู่กับย่าของตนได้พบกัน เขาก็จะไม่เกิดมา และเมื่อไม่เกิดมา ก็จะไม่มีใครย้อนเวลากลับไปขัดขวาง! ปริศนานี้ชี้ให้เห็นกฎเหล็กข้อใดของกาลเวลา?',
+                        choices: [
+                            'A. อดีตเป็นสิ่งที่เปราะบางและสามารถลบเลือนได้ง่ายดายเหมือนรอยเท้าบนผืนทราย',
+                            'B. เหตุและผล (Causality) ต้องสอดคล้องกันอย่างไม่อาจขัดแย้งตนเองได้ (Self-Consistency)',
+                            'C. หลานชายจะกลายเป็นปู่ของตนเองเพื่อรักษาสมดุลของเส้นเวลาไว้',
+                            'D. การเดินทางข้ามเวลาทำได้เฉพาะในความฝันเท่านั้น',
+                            'E. อนาคตเกิดขึ้นก่อนอดีตเสมอในมิติที่สี่ของเอกภพ',
+                            'F. ความรักระหว่างปู่กับย่าแข็งแกร่งกว่ากฎฟิสิกส์ทั้งหมด'
+                        ],
+                        correct: 1,
+                        insight: 'หลักความสอดคล้องในตนเองของโนวิคอฟ (Novikov Self-Consistency Principle) เสนอว่าเหตุการณ์ในอดีตไม่สามารถถูกแก้ไขให้เกิดความขัดแย้งเชิงตรรกะขึ้นได้'
+                    },
+                    {
+                        domain: 'TRIAL V • PROMETHEUS & THE SACRED FIRE',
+                        title: 'ด่านที่ 5: เปลวไฟศักดิ์สิทธิ์ของโพรมีธีอุส',
+                        question: 'ไททันโพรมีธีอุสยอมรับทัณฑ์ทรมานชั่วนิรันดร์เพื่อขโมย “ไฟ” จากสวรรค์มามอบให้แก่มนุษย์ ในเชิงสัญลักษณ์ “เปลวไฟ” ที่เขามอบให้มนุษย์แท้จริงแล้วหมายถึงสิ่งใด?',
+                        choices: [
+                            'A. พลังในการเผาผลาญป่าไม้และทำลายอาณาจักรของศัตรูให้ย่อยยับ',
+                            'B. แสงสว่างแห่งปัญญา ศิลปวิทยาการ และจิตสำนึกที่ทำให้มนุษย์สร้างสรรค์โลกของตนได้',
+                            'C. ความโกรธเกรี้ยวที่แผดเผาจิตใจให้มนุษย์ลุกขึ้นต่อต้านทวยเทพ',
+                            'D. ความอบอุ่นทางกายเพียงอย่างเดียวโดยปราศจากความคิดสร้างสรรค์',
+                            'E. อำนาจในการเสกทองคำจากก้อนหินตามตำราเล่นแร่แปรธาตุ',
+                            'F. คำสาปที่ทำให้มนุษย์ต้องทำงานหนักไปตลอดชั่วชีวิต'
+                        ],
+                        correct: 1,
+                        insight: 'เปลวไฟของโพรมีธีอุสคือ “ประกายแห่งปัญญาและอารยธรรม”: ความกล้าที่จะตั้งคำถาม เรียนรู้ และจุดแสงสว่างขึ้นด้วยมือของเราเอง'
+                    },
+                    {
+                        domain: 'TRIAL VI • THE ARROW OF TIME & ENTROPY',
+                        title: 'ด่านที่ 6: ลูกศรแห่งกาลเวลาและเอนโทรปี',
+                        question: 'ตามกฎข้อที่สองของอุณหพลศาสตร์ (Second Law of Thermodynamics) เหตุใดแก้วน้ำที่ตกแตกจึงไม่เคยประกอบกลับคืนเป็นแก้วใบเดิมได้เอง และกาลเวลาจึงเดินไปข้างหน้าเพียงทิศทางเดียว?',
+                        choices: [
+                            'A. เพราะแรงโน้มถ่วงของโลกดึงดูดเศษแก้วไว้ไม่ให้ลอยกลับขึ้นไป',
+                            'B. เพราะระบบปิดในเอกภพจะเคลื่อนจากความมีระเบียบไปสู่ความไร้ระเบียบ (Entropy) เพิ่มขึ้นเสมอ',
+                            'C. เพราะสสารทุกชนิดมีอายุขัยจำกัดเพียงไม่กี่ชั่วโมงก่อนจะสลายตัว',
+                            'D. เพราะแสงสว่างเดินทางช้ากว่าเสียงของแก้วที่ตกกระทบพื้น',
+                            'E. เพราะไม่มีใครใช้กาววิเศษเชื่อมพันธะอะตอมของแก้วเข้าด้วยกัน',
+                            'F. เพราะกาลเวลาเดินเป็นวงกลมและแก้วจะประกอบกลับคืนในอีกหนึ่งล้านปีข้างหน้า'
+                        ],
+                        correct: 1,
+                        insight: 'เอนโทรปี (Entropy) คือ “ลูกศรแห่งกาลเวลา”: ธรรมชาติโน้มเอียงสู่ความไร้ระเบียบ มีเพียงการใส่พลังงานและความตั้งใจเท่านั้นที่จะสร้างระเบียบและความงดงามขึ้นมาใหม่ได้'
+                    },
+                    {
+                        domain: 'TRIAL VII • THE EYE OF HORUS',
+                        title: 'ด่านที่ 7: ดวงตาแห่งฮอรัสผู้เยียวยา',
+                        question: 'ในตำนานไอยคุปต์ ดวงตาของเทพฮอรัสถูกฉีกออกเป็น 6 ส่วน ก่อนจะได้รับการเยียวยาให้กลับคืนสมบูรณ์ (Wadjet) หากนำเศษส่วนแทนประสาทสัมผัสทั้งหกมารวมกัน (1/2 + 1/4 + 1/8 + 1/16 + 1/32 + 1/64) จะได้ผลรวมเท่ากับ 63/64 อีก 1/64 ที่หายไปสื่อถึงสิ่งใด?',
+                        choices: [
+                            'A. ความผิดพลาดในการคำนวณของนักบวชไอยคุปต์โบราณ',
+                            'B. พลังเวทมนตร์และปัญญาญาณที่อยู่เหนือประสาทสัมผัสทางกายภาพทั้งหมด',
+                            'C. ส่วนของดวงตาที่ถูกฝังไว้ใต้ฐานมหาพีระมิดแห่งกิซา',
+                            'D. ดวงตาข้างซ้ายที่สูญเสียการมองเห็นไปตลอดกาล',
+                            'E. เวลาหนึ่งชั่วโมงสุดท้ายก่อนดวงอาทิตย์จะขึ้นในยามเช้า',
+                            'F. กุญแจทองคำที่ซ่อนอยู่ในท้องของแม่น้ำไนล์'
+                        ],
+                        correct: 1,
+                        insight: 'ผลรวม 63/64 แทนประสาทสัมผัสทั้ง 6 ส่วน 1/64 ที่เหลือคือ “ปัญญาญาณและเวทมนตร์แห่งเทพธอธ” ที่เติมเต็มความสมบูรณ์ให้แก่มนุษย์ ประตูหอคอยเปิดออกแล้ว!'
+                    }
+                ]
+            },
+
+            // -----------------------------------------------------------------
+            // ชุดที่ 4: ปรัชญาแห่งความรัก ความตาย และความหมาย (Philosophy of Eros, Thanatos & Meaning)
+            // -----------------------------------------------------------------
+            {
+                id: 4,
+                name: 'ปรัชญาแห่งความรัก ความตาย และความหมาย (Philosophy of Eros, Thanatos & Meaning)',
+                stages: [
+                    {
+                        domain: 'TRIAL I • PLATO’S SYMPOSIUM',
+                        title: 'ด่านที่ 1: ตำนานมนุษย์ครึ่งซีกของเพลโต',
+                        question: 'ในคัมภีร์ Symposium อริสโตฟาเนสเล่าว่ามนุษย์ดั้งเดิมมีสี่แขน สี่ขา และสองใบหน้า แต่ถูกเทพซุสผ่าออกเป็นสองซีกเพราะความหยิ่งผยอง ตามตำนานนี้ “ความรัก (Eros)” แท้จริงแล้วคือสิ่งใด?',
+                        choices: [
+                            'A. การพยายามเอาชนะอีกฝ่ายเพื่อให้ตนเองกลับมามีอำนาจเหนือทวยเทพ',
+                            'B. ความโหยหาและการตามหา “อีกครึ่งหนึ่งที่หายไป” เพื่อหลอมรวมกลับเป็นหนึ่งเดียวอีกครั้ง',
+                            'C. ความหลงใหลในรูปลักษณ์ภายนอกที่เปลี่ยนแปลงไปตามฤดูกาล',
+                            'D. ข้อตกลงทางสังคมเพื่อแลกเปลี่ยนผลประโยชน์และความปลอดภัย',
+                            'E. บทลงโทษที่ทำให้มนุษย์ต้องพลัดพรากจากกันชั่วนิรันดร์',
+                            'F. ความฝันที่เกิดขึ้นเฉพาะยามที่ดวงจันทร์เต็มดวงเท่านั้น'
+                        ],
+                        correct: 1,
+                        insight: 'เพลโตนิยามความรักผ่านตำนานนี้ได้อย่างงดงาม: ความรักคือแรงปรารถนาอันลึกซึ้งที่จะเยียวยาความโดดเดี่ยว และค้นพบคู่แท้ที่เติมเต็มวิญญาณของเรา'
+                    },
+                    {
+                        domain: 'TRIAL II • THE MYTH OF SISYPHUS',
+                        title: 'ด่านที่ 2: ซิซิฟัสผู้กลิ้งหินขึ้นภูเขา',
+                        question: 'ซิซิฟัสถูกสาปให้กลิ้งก้อนหินมหึมาขึ้นสู่ยอดเขา และทุกครั้งที่ถึงยอด หินก็จะกลิ้งตกลงมาให้เขาเริ่มใหม่ชั่วนิรันดร์ นักปรัชญา อัลแบร์ กามูส์ (Albert Camus) กล่าวว่าเหตุใดเราจึงต้องจินตนาการว่า “ซิซิฟัสมีความสุข”?',
+                        choices: [
+                            'A. เพราะก้อนหินค่อยๆ สึกกร่อนจนเล็กลงทุกวันจนเบาดุจขนนก',
+                            'B. เพราะเมื่อเขายอมรับความไร้แก่นสารของโชคชะตาและเลือกเดินลงไปกลิ้งหินด้วยตนเอง เขาจึงเป็นนายเหนือชะตากรรม',
+                            'C. เพราะเทพเจ้าแอบช่วยพยุงก้อนหินไว้ในขณะที่เขาหลับใหล',
+                            'D. เพราะเขาลืมไปแล้วว่าตนเองเคยกลิ้งก้อนหินก้อนนี้มาก่อน',
+                            'E. เพราะบนยอดเขามีสมบัติล้ำค่ารอให้เขาเก็บสะสมในทุกรอบ',
+                            'F. เพราะความเจ็บปวดทางกายทำให้เขารู้สึกเหนือกว่ามนุษย์คนอื่น'
+                        ],
+                        correct: 1,
+                        insight: 'ปรัชญาอัตถิภาวนิยม (Existentialism) ของกามูส์ชี้ว่า: ความหมายไม่ได้อยู่ที่ปลายทางที่ตายตัว แต่อยู่ที่ความกล้าหาญและอิสระในการเผชิญหน้ากับชีวิตในทุกย่างก้าว'
+                    },
+                    {
+                        domain: 'TRIAL III • PYGMALION EFFECT',
+                        title: 'ด่านที่ 3: ประติมากรรมมีชีวิตของพิกเมเลียน',
+                        question: 'ประติมากรพิกเมเลียนแกะสลักรูปปั้นงาช้างด้วยความรักและความทุ่มเทสุดหัวใจ จนเทพีอโฟรไดท์ประทานชีวิตให้รูปปั้นนั้นกลายเป็นหญิงสาวที่มีชีวิตจริง ปรากฏการณ์นี้สะท้อนสัจธรรมทางจิตวิทยาข้อใด?',
+                        choices: [
+                            'A. ศิลปะที่งดงามที่สุดต้องสร้างจากงาช้างบริสุทธิ์เท่านั้น',
+                            'B. ความเชื่อมั่น ความคาดหวัง และความรักอันบริสุทธิ์มีพลังหล่อหลอมให้อีกฝ่ายเติบโตเป็นสิ่งนั้นได้จริง',
+                            'C. มนุษย์มักหลงรักภาพสะท้อนของตนเองมากกว่าตัวตนของผู้อื่น',
+                            'D. รูปปั้นหินและงาช้างมีวิญญาณซ่อนอยู่ภายในก่อนที่ช่างจะลงมือแกะสลัก',
+                            'E. เทพเจ้าจะประทานพรให้เฉพาะผู้ที่ละทิ้งโลกภายนอกไปอยู่ลำพัง',
+                            'F. ความรักที่แท้จริงไม่จำเป็นต้องอาศัยการสื่อสารหรือการกระทำใดๆ'
+                        ],
+                        correct: 1,
+                        insight: 'Pygmalion Effect พิสูจน์ทั้งในตำนานและจิตวิทยา: เมื่อเราปฏิบัติต่อใครสักคนด้วยความรักและความเชื่อมั่นอย่างแท้จริง สิ่งที่ดีงามในตัวเขาก็จะผลิบานขึ้น'
+                    },
+                    {
+                        domain: 'TRIAL IV • YGGDRASIL, THE WORLD TREE',
+                        title: 'ด่านที่ 4: พฤกษาแห่งโลก อิกดราซิล',
+                        question: 'ในปกรณัมนอร์ส มหาพฤกษาอิกดราซิลค้ำจุนภพทั้งเก้าไว้ โดยมีมังกรนิดฮอกก์กัดกินรากอยู่เบื้องล่าง และกระรอกราทาทอสก์วิ่งคาบคำนินทาขึ้นลงระหว่างยอดไม้กับรากไม้ เหตุใดต้นไม้ศักดิ์สิทธิ์นี้จึงยังคงยืนหยัดอยู่ได้?',
+                        choices: [
+                            'A. เพราะเทพโอดินใช้หอกกุงเนียร์ค้ำยันลำต้นไว้ไม่ให้ล้มลง',
+                            'B. เพราะเหล่านอร์น (เทพีแห่งชะตากรรม) คอยตักน้ำบริสุทธิ์จากบ่อเอิร์ดมารดหล่อเลี้ยงลำต้นอยู่เสมอ',
+                            'C. เพราะมังกรนิดฮอกก์หลับใหลไปเป็นเวลาพันปีในทุกฤดูหนาว',
+                            'D. เพราะใบของอิกดราซิลทำจากทองคำบริสุทธิ์ที่ไม่ไม่มีวันร่วงโรย',
+                            'E. เพราะกระรอกราทาทอสก์คอยซ่อมแซมรากไม้ที่ถูกกัดกินในยามค่ำคืน',
+                            'F. เพราะภพทั้งเก้าลอยอยู่กลางอากาศโดยไม่ได้พึ่งพากิ่งก้านของต้นไม้'
+                        ],
+                        correct: 1,
+                        insight: 'แม้โลกจะเต็มไปด้วยแรงบั่นทอนจากรากลึกและเสียงรบกวนรอบข้าง แต่การหมั่นรดน้ำดูแลความสัมพันธ์ด้วยความเอาใจใส่คือสิ่งที่ทำให้ต้นไม้แห่งชีวิตยืนหยัดได้'
+                    },
+                    {
+                        domain: 'TRIAL V • DANTE’S INFERNO & STARS',
+                        title: 'ด่านที่ 5: ดวงดาวเบื้องบนของดันเต้',
+                        question: 'ในมหากาพย์ Divine Comedy ดันเต้ต้องเดินทางผ่านความมืดมิดอันน่าสะพรึงกลัวของนรกภูมิเพื่อไปให้ถึงสวรรค์ เมื่อเขาไต่พ้นความมืดขึ้นมาได้ สิ่งแรกที่เขามองเห็นและเป็นคำลงท้ายของทุกภาคในมหากาพย์คือคำว่าอะไร?',
+                        choices: [
+                            'A. เปลวไฟ (Fire) — เพื่อเตือนถึงบทลงโทษของผู้กระทำผิด',
+                            'B. ดวงดาว (Stars) — สัญลักษณ์แห่งแสงนำทาง ความหวัง และจุดหมายอันสูงส่ง',
+                            'C. คมดาบ (Sword) — เครื่องมือแห่งความยุติธรรมอันเด็ดขาด',
+                            'D. ความเงียบ (Silence) — บทสรุปของการเดินทางอันแสนยาวนาน',
+                            'E. น้ำตา (Tears) — ร่องรอยแห่งความโศกเศร้าที่ผ่านมา',
+                            'F. มงกุฎ (Crown) — รางวัลสำหรับผู้พิชิตอุปสรรคทั้งหมด'
+                        ],
+                        correct: 1,
+                        insight: 'ดันเต้จบทั้งสามภาค (Inferno, Purgatorio, Paradiso) ด้วยคำว่า “Stelle (ดวงดาว)”: เราต้องกล้าเดินผ่านความมืดมิดเสียก่อน จึงจะมองเห็นดวงดาวที่ส่องสว่างที่สุด'
+                    },
+                    {
+                        domain: 'TRIAL VI • THE PARADOX OF SACRIFICE',
+                        title: 'ด่านที่ 6: เศรษฐศาสตร์แห่งการให้',
+                        question: 'ในคลังสมบัติแห่งปัญญามีคำจารึกว่า “ทรัพย์สินทางวัตถุยิ่งแบ่งปันยิ่งลดน้อยลง ทว่ามีสมบัติอยู่ชนิดหนึ่งที่ยิ่งมอบให้ผู้อื่นมากเท่าใด ผู้ให้กลับยิ่งมั่งคั่งมากขึ้นเท่านั้น” สมบัติชนิดนั้นคือสิ่งใด?',
+                        choices: [
+                            'A. เหรียญทองคำที่หลอมจากแร่หายากใต้พิภพ',
+                            'B. ความรัก ความเมตตา และปัญญา — ซึ่งทวีคูณขึ้นเมื่อส่งต่อจากหัวใจสู่หัวใจ',
+                            'C. เวลาในนาฬิกาทรายที่ไหลย้อนกลับเมื่อมอบให้ผู้อื่น',
+                            'D. อำนาจในการสั่งการกองทัพอัศวินนับหมื่นนาย',
+                            'E. พื้นที่ในปราสาทศิลาที่ขยายกว้างขึ้นตามจำนวนผู้มาเยือน',
+                            'F. ยาอายุวัฒนะที่แบ่งดื่มได้ไม่รู้จบในถ้วยเงิน'
+                        ],
+                        correct: 1,
+                        insight: 'กฎแห่งจิตวิญญาณแตกต่างจากกฎของวัตถุ: ความรักและปัญญาไม่เคยลดลงจากการแบ่งปัน แต่ยิ่งงอกงามและสะท้อนกลับมาหาผู้ให้เป็นทวีคูณ'
+                    },
+                    {
+                        domain: 'TRIAL VII • THE HOLY GRAIL',
+                        title: 'ด่านที่ 7: คำถามสุดท้ายแห่งจอกศักดิ์สิทธิ์',
+                        question: 'ในตำนานอัศวินโต๊ะกลม อัศวินผู้กล้ามากมายออกตามหาจอกศักดิ์สิทธิ์แต่กลับล้มเหลว จนกระทั่งอัศวินผู้บริสุทธิ์เอ่ยคำถามสำคัญต่อราชาผู้บาดเจ็บ คำถามนั้นไม่ใช่ “จอกอยู่ที่ไหน” แต่เป็นคำถามใด?',
+                        choices: [
+                            'A. “ข้าจะได้รับเกียรติยศและบัลลังก์ใดหากรักษาท่านจนหายดี?”',
+                            'B. “ท่านกำลังเจ็บปวดด้วยเรื่องใดอยู่?” — คำถามที่เกิดจากความเข้าอกเข้าใจอย่างแท้จริง',
+                            'C. “ใครคือศัตรูที่บังอาจทำร้ายราชาผู้ยิ่งใหญ่เช่นท่าน?”',
+                            'D. “จอกศักดิ์สิทธิ์ทำจากทองคำหรืออัญมณีชนิดใด?”',
+                            'E. “ต้องใช้กองทัพกี่หมื่นนายจึงจะปกป้องปราสาทแห่งนี้ได้?”',
+                            'F. “เหตุใดท่านจึงไม่ใช้พลังเวทมนตร์รักษาบาดแผลของตนเอง?”'
+                        ],
+                        correct: 1,
+                        insight: 'หัวใจของตำนานจอกศักดิ์สิทธิ์ (Parsifal) คือ “ความเห็นอกเห็นใจ (Empathy)”: บางครั้งสิ่งที่คนรักต้องการที่สุดไม่ใช่คำตอบที่ยิ่งใหญ่ แต่คือคนที่ถามด้วยความห่วงใยว่า “เป็นอย่างไรบ้าง” ประตูสู่เจ้าชายเปิดออกแล้ว!'
+                    }
+                ]
+            },
+
+            // -----------------------------------------------------------------
+            // ชุดที่ 5: รหัสลับแห่งปัญญาบรรพกาล (Cipher of Ancient Wisdom)
+            // -----------------------------------------------------------------
+            {
+                id: 5,
+                name: 'รหัสลับแห่งปัญญาบรรพกาล (Cipher of Ancient Wisdom)',
+                stages: [
+                    {
+                        domain: 'TRIAL I • WISDOM OF SOLOMON',
+                        title: 'ด่านที่ 1: คำพิพากษาของกษัตริย์โซโลมอน',
+                        question: 'หญิงสองคนต่างอ้างตัวเป็นแม่ที่แท้จริงของทารกคนเดียวกัน กษัตริย์โซโลมอนจึงสั่งให้นำดาบมาผ่าทารกแบ่งครึ่งให้ทั้งสองคน เหตุใดคำสั่งอันโหดร้ายนี้จึงเผยโฉมหน้าแม่ที่แท้จริงได้ในทันที?',
+                        choices: [
+                            'A. เพราะทารกส่งเสียงร้องเรียกชื่อแม่ที่แท้จริงออกมาด้วยความตกใจ',
+                            'B. เพราะแม่ที่แท้จริงยอมสละสิทธิ์และยกทารกให้อีกฝ่าย เพื่อรักษาชีวิตของลูกไว้',
+                            'C. เพราะดาบของเพชฌฆาตเปล่งแสงสีทองเมื่อชี้ไปที่หญิงผู้โกหก',
+                            'D. เพราะแม่ปลอมรีบวิ่งหนีออกจากท้องพระโรงก่อนที่ดาบจะฟันลงมา',
+                            'E. เพราะกษัตริย์โซโลมอนสังเกตเห็นความคล้ายคลึงของใบหน้าทารกกับแม่',
+                            'F. เพราะหญิงผู้โกหกไม่สามารถยกดาบศักดิ์สิทธิ์ขึ้นจากพื้นได้'
+                        ],
+                        correct: 1,
+                        insight: 'ปัญญาของโซโลมอนทดสอบ “ความรักที่ปราศจากความเห็นแก่ตัว”: ผู้ที่รักอย่างแท้จริงย่อมยอมเสียสละความต้องการของตนเพื่อให้คนที่รักปลอดภัยและมีชีวิตอยู่'
+                    },
+                    {
+                        domain: 'TRIAL II • THE GOLDEN RATIO (PHI)',
+                        title: 'ด่านที่ 2: สัดส่วนทองคำแห่งธรรมชาติ',
+                        question: 'ตั้งแต่เกลียวของเปลือกหอยนอติลุส กลีบดอกกุหลาบ ไปจนถึงวิหารพาร์เธนอน ล้วนซ่อนตัวเลขอัตราส่วนทองคำ Φ ≈ 1.618... เอาไว้ ในเชิงปรัชญาและสุนทรียศาสตร์ สัดส่วนนี้สื่อถึงสิ่งใด?',
+                        choices: [
+                            'A. ความไม่สมมาตรที่เกิดขึ้นโดยบังเอิญจากความผิดพลาดของธรรมชาติ',
+                            'B. ความกลมกลืนอันสมบูรณ์แบบระหว่างส่วนย่อยกับส่วนรวมที่เติบโตอย่างมีสมดุล',
+                            'C. เส้นแบ่งเขตที่แยกคณิตศาสตร์ออกจากศิลปะอย่างเด็ดขาด',
+                            'D. ตัวเลขอาถรรพ์ที่ใช้คำนวณวันสิ้นสุดของระบบสุริยะ',
+                            'E. สัดส่วนที่บังคับให้ทุกสิ่งมีขนาดเท่ากันหมดโดยไม่มีความแตกต่าง',
+                            'F. รหัสลับที่ใช้เปิดประตูคลังสมบัติใต้ทะเลเมดิเตอร์เรเนียนเท่านั้น'
+                        ],
+                        correct: 1,
+                        insight: 'อัตราส่วนทองคำ (Golden Ratio) แสดงให้เห็นว่า “ความงาม” และ “ตรรกะคณิตศาสตร์” คือภาษาเดียวกันของเอกภพที่สร้างความสมดุลให้สรรพสิ่ง'
+                    },
+                    {
+                        domain: 'TRIAL III • STOICISM OF MARCUS AURELIUS',
+                        title: 'ด่านที่ 3: ป้อมปราการภายในของมาร์คัส ออเรลิอุส',
+                        question: 'จักรพรรดินักปราชญ์ มาร์คัส ออเรลิอุส บันทึกไว้ในคัมภีร์ Meditations ว่า “เจ้ามีอำนาจเหนือจิตใจของเจ้าเอง ไม่ใช่เหนือเหตุการณ์ภายนอก จงตระหนักถึงข้อนี้ แล้วเจ้าจะพบกับพละกำลัง” หลักปรัชญา Stoic นี้สอนให้เรารับมือกับปัญหาอย่างไร?',
+                        choices: [
+                            'A. พยายามควบคุมพฤติกรรมและคำพูดของทุกคนรอบข้างให้เป็นไปตามใจเรา',
+                            'B. แยกแยะสิ่งที่ควบคุมได้ (ความคิดและการกระทำของเรา) ออกจากสิ่งที่ควบคุมไม่ได้',
+                            'C. ปิดกั้นความรู้สึกทั้งหมดและไม่ใส่ใจความเป็นไปของโลกอีกต่อไป',
+                            'D. รอคอยให้เหตุการณ์ภายนอกสงบลงเสียก่อนจึงค่อยเริ่มลงมือทำสิ่งใด',
+                            'E. กล่าวโทษโชคชะตาและผู้อื่นทุกครั้งที่ผลลัพธ์ไม่เป็นไปตามแผน',
+                            'F. หลีกหนีไปอาศัยอยู่บนยอดเขาสูงเพื่อตัดขาดจากสังคมมนุษย์'
+                        ],
+                        correct: 1,
+                        insight: 'หัวใจของปรัชญา Stoic (Dichotomy of Control): ความสงบสุขที่แท้จริงเกิดจากการทุ่มเทพลังทั้งหมดให้แก่สิ่งที่เราเลือกและควบคุมได้ นั่นคือท่าทีและหัวใจของเราเอง'
+                    },
+                    {
+                        domain: 'TRIAL IV • LEGEND OF THE PHOENIX',
+                        title: 'ด่านที่ 4: นกฟีนิกซ์และเถ้าถ่านแห่งการเกิดใหม่',
+                        question: 'ตามตำนาน วิหคเพลิงฟีนิกซ์จะเผาผลาญตนเองจนมอดไหม้กลายเป็นกองเถ้าถ่านเมื่อถึงวาระสุดท้าย ก่อนที่ลูกนกฟีนิกซ์ตัวใหม่จะถือกำเนิดขึ้นจากเถ้าถ่านนั้น ปริศนานี้บอกอะไรแก่ผู้ที่กำลังเผชิญกับความล้มเหลว?',
+                        choices: [
+                            'A. ความเจ็บปวดเป็นสิ่งที่ต้องหลีกเลี่ยงให้ไกลที่สุดแม้จะต้องหยุดเติบโต',
+                            'B. การยอมปล่อยให้ตัวตนเก่าที่หมดยุคสมัยสลายไป คือเงื่อนไขของการเติบโตเป็นตัวตนใหม่ที่แข็งแกร่งกว่าเดิม',
+                            'C. เปลวไฟสามารถทำลายความทรงจำทั้งหมดให้สูญสิ้นไปโดยไม่เหลือร่องรอย',
+                            'D. ผู้ที่เกิดใหม่จะลืมเลือนบทเรียนและความผิดพลาดในอดีตทั้งหมด',
+                            'E. ความสำเร็จเกิดขึ้นได้เฉพาะกับผู้ที่มีสายเลือดของวิหคเพลิงเท่านั้น',
+                            'F. เถ้าถ่านคือจุดสิ้นสุดที่ไม่มีวันฟื้นคืนชีพได้อีกต่อไป'
+                        ],
+                        correct: 1,
+                        insight: 'ตำนานนกฟีนิกซ์สอนเรื่อง “ความยืดหยุ่นทางใจ (Resilience)”: ทุกความพ่ายแพ้ไม่ใช่จุดจบ แต่คือเถ้าถ่านอันอุดมสมบูรณ์ให้เราลุกขึ้นใหม่ได้อย่างสง่างาม'
+                    },
+                    {
+                        domain: 'TRIAL V • THE GORDIAN KNOT',
+                        title: 'ด่านที่ 5: ปมเชือกกอร์เดียนนอต',
+                        question: 'ปมเชือกกอร์เดียนนอตถูกผูกไว้อย่างซับซ้อนจนไม่มีใครมองเห็นปลายเชือก คำทำนายกล่าวว่าผู้ใดแก้ปมนี้ได้จะได้ครองเอเชีย อเล็กซานเดอร์มหาราชแก้ปริศนานี้ด้วยวิธีใด?',
+                        choices: [
+                            'A. นั่งเพ่งสมาธิอยู่หน้าปมเชือกเป็นเวลาเจ็ดวันเจ็ดคืนจนเชือกคลายตัวออกเอง',
+                            'B. ชักดาบฟันปมเชือกขาดสะบั้นในฉับเดียว — เปลี่ยนกรอบกติกาที่ผูกมัดความคิดเดิมๆ',
+                            'C. ใช้น้ำมันมะกอกชโลมปมเชือกแล้วให้ทหารนับร้อยช่วยกันดึงคนละด้าน',
+                            'D. จุดไฟเผาเกวียนและปมเชือกทั้งหมดให้กลายเป็นเถ้าถ่าน',
+                            'E. จ้างนักบวชผู้ผูกปมเชือกให้มาช่วยแก้ปมให้เป็นการลับ',
+                            'F. ประกาศยกเลิกคำทำนายโบราณและสร้างปมเชือกอันใหม่ขึ้นมาแทน'
+                        ],
+                        correct: 1,
+                        insight: 'การแก้ปมกอร์เดียน (Alexandrian Solution) คือสัญลักษณ์ของ “การคิดนอกกรอบ (Lateral Thinking)”: เมื่อกฎเกณฑ์เดิมถูกออกแบบมาให้แก้ไม่ได้ จงกล้าเปลี่ยนมุมมองในการแก้ปัญหา'
+                    },
+                    {
+                        domain: 'TRIAL VI • THE MIRROR OF DESIRE',
+                        title: 'ด่านที่ 6: กระจกเงาแห่งความปรารถนาอันลึกซึ้ง',
+                        question: 'หน้าวิหารกระจกเงาโบราณมีคำเตือนสลักไว้ว่า “กระจกบานนี้ไม่ได้สะท้อนใบหน้าของเจ้า แต่สะท้อนสิ่งที่หัวใจเจ้าโหยหาที่สุด” เหตุใดผู้ที่มีความสุขที่สุดในโลกเมื่อส่องกระจกบานนี้จึงมองเห็นเพียงภาพของตนเองในปัจจุบัน?',
+                        choices: [
+                            'A. เพราะกระจกบานนั้นเสื่อมมนตร์ขลังไปตามกาลเวลาแล้ว',
+                            'B. เพราะเขาพึงพอใจและซาบซึ้งในสิ่งที่มีอยู่ตรงหน้า โดยไม่โหยหาสิ่งที่ขาดหายอีกต่อไป',
+                            'C. เพราะเขาเป็นคนหลงตัวเองจนมองไม่เห็นสิ่งอื่นใดนอกจากใบหน้าของตน',
+                            'D. เพราะแสงในวิหารมืดเกินกว่าที่จะสะท้อนภาพความฝันในอนาคตได้',
+                            'E. เพราะกระจกปฏิเสธที่จะเปิดเผยความลับของผู้ที่มีอำนาจ',
+                            'F. เพราะเขาหลับตาลงในขณะที่ยืนอยู่หน้ากระจกบานนั้น'
+                        ],
+                        correct: 1,
+                        insight: 'ความมั่งคั่งสูงสุดของจิตใจไม่ใช่การมีทุกอย่างที่อยากได้ แต่คือการรักและเห็นคุณค่าของ “สิ่งที่มีอยู่ตรงหน้าในปัจจุบัน” อย่างเต็มหัวใจ'
+                    },
+                    {
+                        domain: 'TRIAL VII • THE FINAL RIDDLE OF TIME',
+                        title: 'ด่านที่ 7: ปริศนาสุดท้ายของมหาสฟิงค์',
+                        question: 'มหาสฟิงค์เอ่ยคำถามข้อสุดท้ายก่อนบานประตูหอคอยมังกรจะเปิดออก: “สิ่งใดที่กลืนกินทุกสรรพสิ่ง ทั้งวิหค พฤกษา ภูผา และอาณาจักร บดขยี้เหล็กกล้าให้เป็นผุยผง ทว่ากลับพ่ายแพ้ต่อความทรงจำและความรักที่ไม่เคยเลือนหาย?”',
+                        choices: [
+                            'A. ความมืดมิดแห่งราตรีกาล',
+                            'B. กาลเวลา (Time)',
+                            'C. เปลวเพลิงแห่งมังกรบรรพกาล',
+                            'D. สายลมแห่งทะเลทราย',
+                            'E. ความเงียบงันแห่งความตาย',
+                            'F. มหาสมุทรอันไร้ก้นบึ้ง'
+                        ],
+                        correct: 1,
+                        insight: '“กาลเวลา” กลืนกินทุกวัตถุบนโลกให้ผุพัง ทว่าไม่อาจลบเลือนความรักและความทรงจำที่สลักอยู่ในหัวใจได้ มหาสฟิงค์โค้งคำนับ... ประตูสู่เจ้าชายเปิดออกแล้ว!'
+                    }
+                ]
+            }
+        ];
+
+        const SPHINX_TAUNTS = [
+            '“ตรรกะของเจ้ายังสั่นคลอนดุจเงาในสายน้ำ ข้าขอริบอายุขัย 30 ปีไปเป็นค่าตอบแทน!”',
+            '“คำตอบนั้นเป็นเพียงภาพลวงตา เส้นผมของเจ้าเริ่มเปลี่ยนสีตามกาลเวลาที่ข้าสูบไปแล้ว!”',
+            '“กาลเวลาไม่เคยปรานีผู้ใจร้อน... จงรู้สึกถึงเรี่ยวแรงที่ร่วงโรยลงไปอีก 30 ปีเถิด!”',
+            '“เสียงหัวใจของเจ้าเต้นแรงเกินกว่าเสียงแห่งปัญญาเสียแล้ว เจ้าหญิงตุ้ย!”',
+            '“เหลือเวลาในชีวิตอีกไม่มากแล้ว... จงเพ่งพินิจสัจธรรมให้ลึกซึ้งก่อนจะกลายเป็นผงธุลี!”'
+        ];
+
+        // =====================================================================
+        // 2. PIXEL ART RENDERING ENGINE (16-BIT / 32-BIT CANVAS SPRITES)
+        // =====================================================================
+        const pxParticles = [];
+        let pixelAnimTick = 0;
+
+        function fillPx(ctx, x, y, w, h, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        }
+
+        function spawnPixelBurst(x, y, mode) {
+            const count = mode === 'rejuvenate' ? 28 : 24;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const speed = 0.6 + Math.random() * 1.8;
+                pxParticles.push({
+                    x,
+                    y,
+                    vx: mode === 'drain' ? (2.2 + Math.random() * 2.5) : Math.cos(angle) * speed,
+                    vy: mode === 'drain' ? ((Math.random() - 0.5) * 1.4) : Math.sin(angle) * speed - 0.5,
+                    life: 36 + Math.floor(Math.random() * 18),
+                    color:
+                        mode === 'rejuvenate'
+                            ? ['#fef08a', '#34d399', '#fde047', '#ffffff'][i % 4]
+                            : ['#f43f5e', '#c084fc', '#fb7185', '#fef08a'][i % 4]
+                });
+            }
+        }
+
+        // วาดตัวละครเจ้าหญิงตุ้ยในแต่ละช่วงอายุ (90 ปี = สาว, 60 ปี = กลางคน, 30 ปี = ชราถือไม้เท้า, 0 ปี = กองเถ้าธุลี)
+        function drawPixelPrincess(ctx, baseX, baseY, lifespan, tick) {
+            const bob = Math.floor(Math.sin(tick * 0.12) * 1.5);
+
+            if (lifespan <= 0) {
+                // 0 ปี: สิ้นอายุขัยกลายเป็นกองเถ้าธุลีและผ้าคลุมที่ร่วงหล่น
+                fillPx(ctx, baseX - 10, baseY + 34, 28, 4, '#64748b');
+                fillPx(ctx, baseX - 6, baseY + 31, 20, 3, '#94a3b8');
+                fillPx(ctx, baseX - 2, baseY + 29, 12, 2, '#cbd5e1');
+                fillPx(ctx, baseX - 12, baseY + 35, 32, 3, '#1e3a8a'); // ชายกระโปรงที่เหลือ
+                fillPx(ctx, baseX + 2, baseY + 27, 4, 2, '#fbbf24'); // มงกุฎตกบนกองเถ้า
+                return;
+            }
+
+            if (lifespan === 90) {
+                // 90 ปีคงเหลือ: วัยสาวแรกรุ่น (ผมน้ำตาลทอง มงกุฎส่องประกาย ชุดเจ้าหญิงฟ้า-ทอง)
+                const y = baseY + bob;
+                // ออร่าแห่งความเยาว์วัย
+                if (tick % 16 < 8) {
+                    fillPx(ctx, baseX - 10, y + 6, 2, 2, '#fef08a');
+                    fillPx(ctx, baseX + 24, y + 12, 2, 2, '#38bdf8');
+                }
+                // มงกุฎทอง
+                fillPx(ctx, baseX + 3, y - 3, 10, 3, '#facc15');
+                fillPx(ctx, baseX + 3, y - 5, 2, 2, '#fef08a');
+                fillPx(ctx, baseX + 7, y - 6, 2, 3, '#fef08a');
+                fillPx(ctx, baseX + 11, y - 5, 2, 2, '#fef08a');
+                // ผมยาวสลวย
+                fillPx(ctx, baseX + 1, y, 14, 15, '#78350f');
+                fillPx(ctx, baseX + 2, y + 1, 12, 12, '#92400e');
+                // ใบหน้าวัยสาว
+                fillPx(ctx, baseX + 4, y + 2, 9, 8, '#fde6d5');
+                fillPx(ctx, baseX + 10, y + 4, 2, 2, '#1e293b'); // ดวงตา
+                fillPx(ctx, baseX + 9, y + 7, 2, 1, '#fb7185'); // แก้มอมชมพู
+                // ชุดเดรสเจ้าหญิงสีน้ำเงิน-ทอง
+                fillPx(ctx, baseX + 3, y + 10, 10, 11, '#2563eb');
+                fillPx(ctx, baseX + 6, y + 11, 4, 9, '#facc15');
+                fillPx(ctx, baseX + 1, y + 21, 14, 13, '#1d4ed8');
+                fillPx(ctx, baseX + 0, y + 32, 16, 3, '#fbbf24'); // ขอบกระโปรงทอง
+                // คทาแสงศักดิ์สิทธิ์
+                fillPx(ctx, baseX + 16, y + 6, 2, 28, '#d97706');
+                fillPx(ctx, baseX + 15, y + 3, 4, 4, '#38bdf8');
+                fillPx(ctx, baseX + 16, y + 4, 2, 2, '#ffffff');
+            } else if (lifespan === 60) {
+                // 60 ปีคงเหลือ: วัยกลางคน (ผมเริ่มแซมสีเงิน สวมผ้าคลุมเดินทาง หลังเริ่มโน้มเล็กน้อย)
+                const y = baseY + 2 + bob;
+                // มงกุฎสีหม่นลง
+                fillPx(ctx, baseX + 4, y - 2, 9, 2, '#ca8a04');
+                // ผมเริ่มแซมเทาเงิน
+                fillPx(ctx, baseX + 1, y, 14, 14, '#57534e');
+                fillPx(ctx, baseX + 2, y + 2, 3, 9, '#cbd5e1'); // ปอยผมสีเงิน
+                // ใบหน้าเริ่มมีริ้วรอย
+                fillPx(ctx, baseX + 5, y + 2, 8, 8, '#f5d0b5');
+                fillPx(ctx, baseX + 10, y + 4, 2, 2, '#334155');
+                fillPx(ctx, baseX + 6, y + 6, 1, 2, '#a8a29e');
+                // ผ้าคลุมไหล่สีม่วงหม่น + ชุดสีน้ำเงินเข้ม
+                fillPx(ctx, baseX + 2, y + 10, 12, 11, '#4c1d95');
+                fillPx(ctx, baseX + 1, y + 21, 14, 12, '#1e3a8a');
+                // คทาเริ่มริบหรี่
+                fillPx(ctx, baseX + 16, y + 9, 2, 24, '#92400e');
+                fillPx(ctx, baseX + 15, y + 7, 4, 3, '#93c5fd');
+            } else {
+                // 30 ปีคงเหลือ: วัยชรา 80 ปี (ผมขาวโพลน หลังค่อม ถือไม้เท้าสั่นเทา)
+                const tremble = tick % 6 < 3 ? 0 : 1;
+                const y = baseY + 6;
+                // ผมขาวโพลนทั้งศีรษะ
+                fillPx(ctx, baseX + 3, y + 1, 13, 12, '#f1f5f9');
+                fillPx(ctx, baseX + 2, y + 3, 12, 9, '#cbd5e1');
+                // ใบหน้าชราค่อมไปข้างหน้า
+                fillPx(ctx, baseX + 8, y + 3, 8, 7, '#e7c6ad');
+                fillPx(ctx, baseX + 13, y + 5, 2, 1, '#475569');
+                // ร่างหลังค่อมในชุดสีเทาหม่น
+                fillPx(ctx, baseX + 3, y + 10, 12, 10, '#334155');
+                fillPx(ctx, baseX + 2, y + 20, 13, 9, '#1e293b');
+                // ไม้เท้าไม้คดเคี้ยว
+                fillPx(ctx, baseX + 18 + tremble, y + 11, 2, 18, '#78350f');
+                fillPx(ctx, baseX + 16 + tremble, y + 10, 5, 2, '#92400e');
+            }
+        }
+
+        // วาดมหาสฟิงค์โบราณขนาดใหญ่ฝั่งขวา
+        function drawPixelSphinx(ctx, baseX, baseY, tick, isDraining) {
+            const floatY = Math.round(Math.sin(tick * 0.08) * 1.5);
+            const y = baseY + floatY;
+
+            // ปีกศิลาโบราณ
+            fillPx(ctx, baseX + 24, y - 4, 24, 18, '#475569');
+            fillPx(ctx, baseX + 28, y - 8, 22, 14, '#64748b');
+            fillPx(ctx, baseX + 30, y - 4, 16, 4, '#d4af37');
+
+            // ลำตัวสิงโตศิลาหมอบ
+            fillPx(ctx, baseX + 12, y + 18, 42, 18, '#78716c');
+            fillPx(ctx, baseX + 14, y + 20, 38, 14, '#a8a29e');
+            // อุ้งเท้าหน้ายื่นออกมา
+            fillPx(ctx, baseX - 4, y + 30, 22, 6, '#a8a29e');
+            fillPx(ctx, baseX - 6, y + 32, 6, 4, '#d6d3d1');
+
+            // ผ้าคลุมศีรษะฟาโรห์ (Nemes Headdress) สีน้ำเงิน-ทอง
+            fillPx(ctx, baseX + 4, y - 2, 22, 24, '#1e3a8a');
+            for (let stripe = 0; stripe < 22; stripe += 4) {
+                fillPx(ctx, baseX + 4, y - 2 + stripe, 22, 2, '#eab308');
+            }
+
+            // ใบหน้ามหาสฟิงค์
+            fillPx(ctx, baseX + 7, y + 3, 14, 14, '#d6d3d1');
+            fillPx(ctx, baseX + 8, y + 4, 12, 12, '#e7e5e4');
+            // งูเห่าศักดิ์สิทธิ์บนหน้าผาก
+            fillPx(ctx, baseX + 12, y - 4, 4, 6, '#facc15');
+
+            // ดวงตาสฟิงค์เรืองแสง (เปลี่ยนเป็นสีแดงเพลิงตอนกำลังสูบอายุขัย!)
+            const eyeColor = isDraining ? '#f43f5e' : tick % 30 < 15 ? '#fef08a' : '#f59e0b';
+            fillPx(ctx, baseX + 9, y + 7, 3, 2, eyeColor);
+            fillPx(ctx, baseX + 15, y + 7, 3, 2, eyeColor);
+
+            // รูนเวทมนตร์ลอยรอบตัวสฟิงค์
+            const runeOffset = Math.round(Math.cos(tick * 0.1) * 3);
+            fillPx(ctx, baseX - 10, y + 4 + runeOffset, 3, 3, '#facc15');
+            fillPx(ctx, baseX + 48, y + 10 - runeOffset, 3, 3, '#38bdf8');
+        }
+
+        // วาดคบเพลิงพิกเซลบนผนังวิหาร
+        function drawPixelTorch(ctx, x, y, tick) {
+            fillPx(ctx, x, y + 8, 3, 10, '#78350f');
+            fillPx(ctx, x - 1, y + 7, 5, 2, '#d4af37');
+            const f = tick % 12;
+            fillPx(ctx, x - 1, y + 2, 5, 5, '#ea580c');
+            fillPx(ctx, x, y + (f < 6 ? 0 : 1), 3, 5, '#facc15');
+            fillPx(ctx, x + 1, y + 3, 1, 3, '#ffffff');
+        }
+
+        // อัปเดตผืนผ้าใบหลักในห้องประลอง (Arena Canvas)
+        function renderArenaCanvas() {
+            const canvas = document.getElementById('canvas-arena');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            // ท้องฟ้ายามรัตติกาล & วิหารหินออบซิเดียน
+            fillPx(ctx, 0, 0, W, H, '#070a1a');
+            fillPx(ctx, 0, 0, W, 65, '#0c1230');
+
+            // ดวงจันทร์สีทองยักษ์
+            fillPx(ctx, 165, 16, 26, 26, '#fef08a');
+            fillPx(ctx, 171, 14, 22, 22, '#0c1230');
+
+            // ดวงดาวระยิบระยับ
+            for (let i = 0; i < 18; i++) {
+                const sx = (i * 47 + 19) % W;
+                const sy = (i * 23 + 9) % 58;
+                if ((pixelAnimTick + i * 5) % 24 < 18) {
+                    fillPx(ctx, sx, sy, 2, 2, i % 2 === 0 ? '#fde68a' : '#93c5fd');
+                }
+            }
+
+            // เสาวิหารโบราณซ้าย-ขวา
+            for (const colX of [22, 118, 232, 326]) {
+                fillPx(ctx, colX, 32, 12, 82, '#1e293b');
+                fillPx(ctx, colX + 2, 32, 8, 82, '#334155');
+                fillPx(ctx, colX - 2, 30, 16, 4, '#64748b');
+                fillPx(ctx, colX - 2, 110, 16, 4, '#64748b');
+            }
+
+            // คบเพลิง 2 จุด
+            drawPixelTorch(ctx, 74, 54, pixelAnimTick);
+            drawPixelTorch(ctx, 282, 54, pixelAnimTick + 5);
+
+            // พื้นศิลาวิหาร
+            fillPx(ctx, 0, 114, W, 28, '#1e1b4b');
+            fillPx(ctx, 0, 114, W, 3, '#d4af37');
+            for (let gx = 0; gx < W; gx += 24) {
+                fillPx(ctx, gx, 117, 1, 25, '#0f172a');
+            }
+
+            // นาฬิกาทรายกลางฉากแสดงอายุขัยที่เหลือ
+            const hx = 172;
+            const hy = 56;
+            fillPx(ctx, hx - 2, hy, 16, 2, '#facc15');
+            fillPx(ctx, hx - 2, hy + 24, 16, 2, '#facc15');
+            fillPx(ctx, hx, hy + 2, 12, 22, 'rgba(148, 163, 184, 0.25)');
+            // ปริมาณทรายสีทองตามอายุขัย
+            const sandRatio = Math.max(0, state.lifespan / 90);
+            const sandH = Math.round(9 * sandRatio);
+            if (sandH > 0) {
+                fillPx(ctx, hx + 2, hy + 11 - sandH, 8, sandH, '#facc15');
+            }
+            const bottomSandH = 9 - sandH;
+            if (bottomSandH > 0) {
+                fillPx(ctx, hx + 2, hy + 23 - bottomSandH, 8, bottomSandH, '#f59e0b');
+            }
+
+            // วาดเจ้าหญิงตุ้ยฝั่งซ้าย (เปลี่ยนรูปลักษณ์ตามอายุขัย 90 / 60 / 30)
+            drawPixelPrincess(ctx, 64, 79, state.lifespan, pixelAnimTick);
+
+            // วาดมหาสฟิงค์ฝั่งขวา
+            const isDraining = state.drainFlashFrames > 0;
+            if (state.drainFlashFrames > 0) state.drainFlashFrames -= 1;
+            drawPixelSphinx(ctx, 244, 78, pixelAnimTick, isDraining);
+
+            // วาดอนุภาคพิกเซล (ตอนดูดอายุขัย หรือตอนคืนอายุขัยครบ 90 ปี)
+            for (let i = pxParticles.length - 1; i >= 0; i--) {
+                const p = pxParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 1;
+                fillPx(ctx, p.x, p.y, 3, 3, p.color);
+                if (p.life <= 0) pxParticles.splice(i, 1);
+            }
+        }
+
+        // วาดผืนผ้าใบหน้าปก (Prologue Canvas)
+        function renderPrologueCanvas() {
+            const canvas = document.getElementById('canvas-prologue');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            fillPx(ctx, 0, 0, 320, 128, '#070b1e');
+            // พีระมิดเบื้องหลัง
+            for (let row = 0; row < 48; row++) {
+                fillPx(ctx, 160 - row * 1.4, 52 + row, row * 2.8, 1, '#1e1b4b');
+            }
+            fillPx(ctx, 0, 100, 320, 28, '#172554');
+            fillPx(ctx, 0, 100, 320, 2, '#d4af37');
+            drawPixelTorch(ctx, 36, 52, pixelAnimTick);
+            drawPixelTorch(ctx, 280, 52, pixelAnimTick + 4);
+            drawPixelPrincess(ctx, 74, 65, 90, pixelAnimTick);
+            drawPixelSphinx(ctx, 200, 64, pixelAnimTick, false);
+        }
+
+        // วาดผืนผ้าใบฉากพ่ายแพ้ (Game Over Canvas: นาฬิกาทรายแตก + กองเถ้าธุลี)
+        function renderGameOverCanvas() {
+            const canvas = document.getElementById('canvas-gameover');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            fillPx(ctx, 0, 0, 320, 128, '#14050b');
+            fillPx(ctx, 0, 100, 320, 28, '#2b0916');
+            fillPx(ctx, 0, 100, 320, 2, '#f43f5e');
+
+            // นาฬิกาทรายแตกร้าวตรงกลาง
+            fillPx(ctx, 150, 42, 20, 3, '#94a3b8');
+            fillPx(ctx, 150, 74, 20, 3, '#94a3b8');
+            fillPx(ctx, 152, 45, 5, 12, '#475569');
+            fillPx(ctx, 163, 62, 5, 12, '#475569');
+            // กองทรายไหลนองพื้น
+            fillPx(ctx, 144, 96, 32, 4, '#f59e0b');
+            fillPx(ctx, 148, 93, 24, 3, '#facc15');
+
+            // เจ้าหญิงตุ้ยในสภาพ 0 ปี (กองเถ้าธุลี)
+            drawPixelPrincess(ctx, 78, 65, 0, pixelAnimTick);
+            // สฟิงค์เฝ้ามองอย่างเย็นชา
+            drawPixelSphinx(ctx, 210, 64, pixelAnimTick, true);
+        }
+
+        // วาดผืนผ้าใบฉากจบตลกร้าย (Victory Canvas: ประตูทองคำหอคอยมังกร + เจ้าหญิง + เจ้าชาย)
+        function renderVictoryCanvas() {
+            const canvas = document.getElementById('canvas-victory');
+            if (!canvas || canvas.offsetParent === null) return;
+            const ctx = canvas.getContext('2d');
+            fillPx(ctx, 0, 0, 340, 148, '#0c102b');
+
+            // ซุ้มประตูทองคำแห่งหอคอยมังกรเปิดอ้า
+            fillPx(ctx, 118, 22, 104, 96, '#78350f');
+            fillPx(ctx, 122, 26, 96, 92, '#fef08a');
+            fillPx(ctx, 128, 32, 84, 86, '#fffbeb');
+            // บานประตูทองเปิดออกซ้าย-ขวา
+            fillPx(ctx, 102, 26, 16, 92, '#eab308');
+            fillPx(ctx, 222, 26, 16, 92, '#eab308');
+
+            // พื้นพรมแดงสู่บัลลังก์เจ้าชาย
+            fillPx(ctx, 0, 118, 340, 30, '#1e1b4b');
+            fillPx(ctx, 84, 118, 172, 30, '#9f1239');
+            fillPx(ctx, 0, 118, 340, 2, '#facc15');
+
+            // เจ้าหญิงตุ้ยวัยสาวแรกรุ่นฝั่งซ้าย
+            drawPixelPrincess(ctx, 126, 83, 90, pixelAnimTick);
+
+            // เจ้าชายผมทองฝั่งขวา
+            const px = 194;
+            const py = 83 + Math.round(Math.sin(pixelAnimTick * 0.1) * 1);
+            // มงกุฎเจ้าชาย
+            fillPx(ctx, px + 3, py - 4, 10, 3, '#facc15');
+            fillPx(ctx, px + 3, py - 6, 2, 2, '#fef08a');
+            fillPx(ctx, px + 7, py - 7, 2, 3, '#fef08a');
+            fillPx(ctx, px + 11, py - 6, 2, 2, '#fef08a');
+            // ผมทอง
+            fillPx(ctx, px + 2, py - 1, 12, 8, '#eab308');
+            // ใบหน้าเจ้าชาย
+            fillPx(ctx, px + 3, py + 2, 9, 8, '#fde6d5');
+            fillPx(ctx, px + 4, py + 4, 2, 2, '#1e293b');
+            // ชุดเจ้าชายสีขาวขลิบทอง-น้ำเงิน
+            fillPx(ctx, px + 2, py + 10, 12, 13, '#f8fafc');
+            fillPx(ctx, px + 1, py + 10, 3, 12, '#1d4ed8'); // ผ้าคลุมไหล่
+            fillPx(ctx, px + 6, py + 11, 3, 10, '#facc15');
+            fillPx(ctx, px + 3, py + 23, 4, 12, '#0f172a');
+            fillPx(ctx, px + 9, py + 23, 4, 12, '#0f172a');
+
+            // หัวใจพิกเซลลอยเหนือหัวทั้งคู่
+            const hy = 58 + Math.round(Math.sin(pixelAnimTick * 0.15) * 2);
+            fillPx(ctx, 165, hy, 3, 3, '#f43f5e');
+            fillPx(ctx, 171, hy, 3, 3, '#f43f5e');
+            fillPx(ctx, 164, hy + 2, 11, 4, '#f43f5e');
+            fillPx(ctx, 166, hy + 6, 7, 2, '#f43f5e');
+            fillPx(ctx, 168, hy + 8, 3, 2, '#f43f5e');
+        }
+
+        function startPixelAnimationLoop() {
+            function loop() {
+                pixelAnimTick += 1;
+                renderPrologueCanvas();
+                renderArenaCanvas();
+                renderGameOverCanvas();
+                renderVictoryCanvas();
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        }
+
+        // =====================================================================
+        // 3. ระบบเสียงสังเคราะห์ 16-bit Web Audio API
+        // =====================================================================
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioEnabled) return null;
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'square', delay = 0, volume = 0.06) {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+            const start = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(volume, start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + duration + 0.03);
+        }
+
+        function playSphinxSound(eventType) {
+            if (!audioEnabled) return;
+            if (eventType === 'bell') {
+                playTone(330, 0.14, 'triangle', 0, 0.07);
+                playTone(495, 0.28, 'triangle', 0.08, 0.06);
+            } else if (eventType === 'rejuvenate') {
+                // เสียงฟื้นคืนอายุขัย 90 ปีแบบ 16-bit RPG Heal
+                playTone(523.25, 0.10, 'triangle', 0, 0.07);
+                playTone(659.25, 0.10, 'triangle', 0.08, 0.07);
+                playTone(783.99, 0.10, 'triangle', 0.16, 0.07);
+                playTone(1046.50, 0.30, 'triangle', 0.24, 0.08);
+            } else if (eventType === 'drain') {
+                // เสียงสูบอายุขัย 30 ปี
+                playTone(220, 0.16, 'sawtooth', 0, 0.07);
+                playTone(164.81, 0.20, 'sawtooth', 0.12, 0.07);
+                playTone(123.47, 0.30, 'sawtooth', 0.24, 0.08);
+            } else if (eventType === 'gameover') {
+                playTone(196.00, 0.22, 'sawtooth', 0, 0.07);
+                playTone(174.61, 0.22, 'sawtooth', 0.20, 0.07);
+                playTone(146.83, 0.50, 'sawtooth', 0.40, 0.08);
+            } else if (eventType === 'fanfare') {
+                playTone(523.25, 0.15, 'square', 0, 0.05);
+                playTone(659.25, 0.15, 'square', 0.14, 0.05);
+                playTone(783.99, 0.15, 'square', 0.28, 0.05);
+                playTone(1046.50, 0.55, 'square', 0.42, 0.06);
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('sound-icon').innerText = audioEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').innerText = audioEnabled ? 'SFX: ON' : 'SFX: OFF';
+            if (audioEnabled) playSphinxSound('bell');
+        }
+
+        // =====================================================================
+        // 4. สถานะของเกม & ระบบอายุขัย 90 ปี (หัก 30 ปีต่อครั้ง / ชนะข้อนั้นคืน 90 ปี)
+        // =====================================================================
+        const state = {
+            currentSetIndex: 0,
+            lastFailedSetIndex: -1,
+            stageIndex: 0,      // 0 ถึง 6 (ด่าน 1 - 7)
+            lifespan: 90,       // อายุขัยคงเหลือต่อข้อ: 90 -> 60 -> 30 -> 0 ปี
+            attemptCount: 0,
+            totalAnswersTried: 0,
+            stageLocked: false,
+            drainFlashFrames: 0
+        };
+
+        function pickNextRandomSetIndex() {
+            const total = QUESTION_CODEX_SETS.length;
+            if (total <= 1) return 0;
+            let candidate = Math.floor(Math.random() * total);
+            while (candidate === state.lastFailedSetIndex) {
+                candidate = Math.floor(Math.random() * total);
+            }
+            return candidate;
+        }
+
+        function startNewAttempt() {
+            state.attemptCount += 1;
+            state.currentSetIndex = pickNextRandomSetIndex();
+            state.stageIndex = 0;
+            state.lifespan = 90;
+            state.stageLocked = false;
+
+            playSphinxSound('bell');
+
+            document.getElementById('screen-prologue').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-trials').classList.remove('hidden');
+
+            renderCurrentStage();
+        }
+
+        function retryWithNewSet() {
+            startNewAttempt();
+        }
+
+        function resetToPrologue() {
+            playSphinxSound('bell');
+            document.getElementById('screen-trials').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-prologue').classList.remove('hidden');
+            document.getElementById('secret-translation-card').classList.add('hidden');
+        }
+
+        // =====================================================================
+        // 5. แสดงผล HUD อายุขัย 90 ปี, สภาพร่างกายเจ้าหญิง และ 6 ตัวเลือก
+        // =====================================================================
+        function updateHUD() {
+            const codex = QUESTION_CODEX_SETS[state.currentSetIndex];
+            document.getElementById('hud-codex-badge').innerText = `📖 คัมภีร์ชุดที่ ${codex.id} / 5`;
+            document.getElementById('hud-attempt-badge').innerText = `RUN #${state.attemptCount}`;
+            document.getElementById('hud-stage-counter').innerText = `STAGE ${state.stageIndex + 1} / 7`;
+
+            // อัปเดตหลอดอายุขัย 3 ช่อง (ช่องละ 30 ปี)
+            const blocksContainer = document.getElementById('lifespan-blocks-container');
+            blocksContainer.innerHTML = '';
+            const activeBlocks = Math.max(0, Math.floor(state.lifespan / 30));
+            for (let i = 0; i < 3; i++) {
+                const block = document.createElement('span');
+                if (i < activeBlocks) {
+                    const colorClass =
+                        state.lifespan === 90
+                            ? 'bg-emerald-400 text-slate-950'
+                            : state.lifespan === 60
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'bg-rose-500 text-white animate-pulse';
+                    block.className = `px-1.5 py-0.5 text-[10px] font-bold ${colorClass}`;
+                    block.innerText = '30ปี';
+                } else {
+                    block.className = 'px-1.5 py-0.5 text-[10px] font-bold bg-slate-800 text-slate-500 line-through';
+                    block.innerText = '0ปี';
+                }
+                blocksContainer.appendChild(block);
+            }
+
+            const lifespanText = document.getElementById('hud-lifespan-text');
+            lifespanText.innerText = `${state.lifespan} ปี`;
+            lifespanText.className = `font-pixel text-xs font-bold ${
+                state.lifespan === 90
+                    ? 'text-emerald-300'
+                    : state.lifespan === 60
+                    ? 'text-amber-300'
+                    : 'text-rose-400'
+            }`;
+
+            // อัปเดตป้ายสภาพร่างกายเจ้าหญิงตามอายุขัยคงเหลือ
+            const ageStateLabel = document.getElementById('hud-princess-age-state');
+            const arenaTag = document.getElementById('arena-princess-tag');
+            if (state.lifespan === 90) {
+                ageStateLabel.innerText = '✨ สภาพร่างกาย: วัยสาวแรกรุ่น (อายุขัยเต็ม 90 ปี)';
+                ageStateLabel.className = 'font-semibold text-cyan-300';
+                arenaTag.innerText = 'เจ้าหญิงตุ้ย • วัยสาว (เหลือ 90 ปี)';
+            } else if (state.lifespan === 60) {
+                ageStateLabel.innerText = '⚠️ สภาพร่างกาย: วัยกลางคน ผมเริ่มแซมเงิน (โดนสูบไป 30 ปี!)';
+                ageStateLabel.className = 'font-semibold text-amber-300';
+                arenaTag.innerText = 'เจ้าหญิงตุ้ย • วัยกลางคน (เหลือ 60 ปี)';
+            } else if (state.lifespan === 30) {
+                ageStateLabel.innerText = '🚨 สภาพร่างกาย: วัยชรา 80 ปี ถือไม้เท้าสั่นเทา (เหลือโอกาสสุดท้าย!)';
+                ageStateLabel.className = 'font-semibold text-rose-400';
+                arenaTag.innerText = 'เจ้าหญิงตุ้ย • วัยชรา (เหลือ 30 ปี)';
+            } else {
+                ageStateLabel.innerText = '💀 สภาพร่างกาย: สิ้นอายุขัยกลายเป็นผงธุลี (0 ปี)';
+                arenaTag.innerText = 'เจ้าหญิงตุ้ย • สิ้นอายุขัย (0 ปี)';
+            }
+
+            // อัปเดตแถบ 7 ด่าน
+            const progressBars = document.getElementById('stage-progress-bars');
+            progressBars.innerHTML = '';
+            for (let s = 0; s < 7; s++) {
+                const seg = document.createElement('div');
+                seg.className = `h-2 transition-all ${
+                    s < state.stageIndex
+                        ? 'bg-emerald-400'
+                        : s === state.stageIndex
+                        ? 'bg-amber-400 shadow-[0_0_8px_#fde68a]'
+                        : 'bg-slate-800'
+                }`;
+                progressBars.appendChild(seg);
+            }
+        }
+
+        function triggerChamberShake() {
+            const chamber = document.getElementById('sphinx-chamber');
+            chamber.classList.remove('shake-curse');
+            void chamber.offsetWidth;
+            chamber.classList.add('shake-curse');
+        }
+
+        function triggerRejuvenateGlow() {
+            const chamber = document.getElementById('sphinx-chamber');
+            chamber.classList.remove('rejuvenate-glow');
+            void chamber.offsetWidth;
+            chamber.classList.add('rejuvenate-glow');
+        }
+
+        function renderCurrentStage() {
+            state.stageLocked = false;
+            updateHUD();
+
+            const chamber = document.getElementById('sphinx-chamber');
+            chamber.classList.remove('stage-enter');
+            void chamber.offsetWidth;
+            chamber.classList.add('stage-enter');
+
+            const codex = QUESTION_CODEX_SETS[state.currentSetIndex];
+            const stageData = codex.stages[state.stageIndex];
+
+            document.getElementById('stage-domain-tag').innerText = stageData.domain;
+            document.getElementById('stage-title').innerText = stageData.title;
+            document.getElementById('stage-question-text').innerText = stageData.question;
+
+            document.getElementById('sphinx-taunt-box').classList.add('hidden');
+            document.getElementById('stage-wisdom-box').classList.add('hidden');
+
+            const grid = document.getElementById('choices-grid');
+            grid.innerHTML = '';
+
+            stageData.choices.forEach((choiceText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'choice-card w-full text-left p-3 sm:p-3.5 text-xs sm:text-sm font-sarabun text-slate-100 leading-relaxed cursor-pointer';
+                btn.innerText = choiceText;
+                btn.onclick = () => handleChoiceSelection(idx, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleChoiceSelection(selectedIndex, btnElement) {
+            if (state.stageLocked) return;
+
+            state.totalAnswersTried += 1;
+            const codex = QUESTION_CODEX_SETS[state.currentSetIndex];
+            const stageData = codex.stages[state.stageIndex];
+
+            if (selectedIndex === stageData.correct) {
+                // ตอบถูก! สฟิงค์คืนอายุขัยให้กลับมาเป็นสาว 90 ปีเต็ม!
+                state.stageLocked = true;
+                const hadLostYears = state.lifespan < 90;
+                state.lifespan = 90;
+
+                playSphinxSound('rejuvenate');
+                spawnPixelBurst(72, 95, 'rejuvenate');
+                triggerRejuvenateGlow();
+                updateHUD();
+
+                btnElement.classList.add('correct-chosen');
+                const allBtns = document.querySelectorAll('#choices-grid button');
+                allBtns.forEach(b => (b.disabled = true));
+
+                document.getElementById('sphinx-taunt-box').classList.add('hidden');
+                const wisdomBox = document.getElementById('stage-wisdom-box');
+                const restoreNote = hadLostYears
+                    ? ' [มหาสฟิงค์คืนอายุขัยที่สูบไป กลับมาเป็น 90 ปีเต็มแล้ว!]'
+                    : ' [รักษาอายุขัย 90 ปีเต็มไว้ได้อย่างสมบูรณ์!]';
+                document.getElementById('stage-wisdom-text').innerText = stageData.insight + restoreNote;
+                wisdomBox.classList.remove('hidden');
+
+                const nextBtn = document.getElementById('next-trial-btn');
+                if (state.stageIndex === 6) {
+                    nextBtn.innerHTML = '<span>👑 เปิดบานประตูทองคำแห่งหอคอยมังกร!</span><span>➔</span>';
+                    nextBtn.onclick = () => triggerVictoryEnding();
+                } else {
+                    nextBtn.innerHTML = '<span>ก้าวข้ามผ่านประตูศิลาสู่ด่านถัดไป (อายุขัย 90 ปีเต็ม)</span><span>➔</span>';
+                    nextBtn.onclick = () => {
+                        playSphinxSound('bell');
+                        state.stageIndex += 1;
+                        renderCurrentStage();
+                    };
+                }
+            } else {
+                // ตอบผิด! สฟิงค์สูบอายุขัยไป 30 ปี
+                state.lifespan = Math.max(0, state.lifespan - 30);
+                state.drainFlashFrames = 24;
+                spawnPixelBurst(78, 95, 'drain');
+
+                btnElement.disabled = true;
+                btnElement.classList.add('wrong-eliminated');
+                triggerChamberShake();
+                updateHUD();
+
+                if (state.lifespan <= 0) {
+                    // อายุขัยเหลือ 0 ปี -> สิ้นอายุขัยและเตรียมสุ่มชุดคำถามใหม่!
+                    state.stageLocked = true;
+                    state.lastFailedSetIndex = state.currentSetIndex;
+                    playSphinxSound('gameover');
+
+                    setTimeout(() => {
+                        document.getElementById('screen-trials').classList.add('hidden');
+                        document.getElementById('screen-gameover').classList.remove('hidden');
+                        document.getElementById('go-stage-info').innerText = `ด่านที่ ${state.stageIndex + 1} / 7`;
+                        document.getElementById('go-codex-info').innerText = `คัมภีร์ชุดที่ ${codex.id}`;
+                    }, 560);
+                } else {
+                    playSphinxSound('drain');
+                    const randomTaunt = SPHINX_TAUNTS[Math.floor(Math.random() * SPHINX_TAUNTS.length)];
+                    const ageDesc =
+                        state.lifespan === 60
+                            ? 'เจ้าหญิงเข้าสู่วัยกลางคน (เหลืออายุขัย 60 ปี — พลาดได้อีก 2 ครั้ง)'
+                            : 'เจ้าหญิงเข้าสู่วัยชราถือไม้เท้า (เหลืออายุขัย 30 ปี — โอกาสสุดท้าย!)';
+                    document.getElementById('sphinx-drain-headline').innerText =
+                        `⏳ มหาสฟิงค์สูบอายุขัยไป 30 ปี! ${ageDesc}`;
+                    document.getElementById('sphinx-taunt-text').innerText = randomTaunt;
+                    document.getElementById('sphinx-taunt-box').classList.remove('hidden');
+                }
+            }
+        }
+
+        // =====================================================================
+        // 6. ฉากจบตลกร้ายระดับตำนาน ("ตุ้ย" -> จบเกม THE END!)
+        // =====================================================================
+        function triggerVictoryEnding() {
+            playSphinxSound('fanfare');
+
+            document.getElementById('screen-trials').classList.add('hidden');
+            document.getElementById('screen-victory').classList.remove('hidden');
+
+            document.getElementById('victory-stats-summary').innerHTML =
+                `เจ้าหญิงตุ้ยยอมเอาอายุขัย 90 ปีไปเสี่ยงตอบคำถามปรัชญาสุดปวดหัวทั้งหมด <strong>${state.attemptCount} รอบ</strong> (ตอบคำถามไป ${state.totalAnswersTried} ครั้ง) เพียงเพื่อฟังคำว่า <strong>“ตุ้ย”</strong> คำเดียว!`;
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 85,
+                    spread: 75,
+                    origin: { y: 0.58 },
+                    colors: ['#fde68a', '#d4af37', '#818cf8', '#ffffff']
+                });
+            }
+        }
+
+        function toggleSecretNote() {
+            playSphinxSound('bell');
+            const card = document.getElementById('secret-translation-card');
+            card.classList.toggle('hidden');
+        }
+
+        // เริ่มทำงานเมื่อโหลดหน้าเว็บ
+        window.addEventListener('DOMContentLoaded', () => {
+            const layer = document.getElementById('gold-dust-layer');
+            for (let i = 0; i < 30; i++) {
+                const speck = document.createElement('div');
+                const size = Math.random() * 3 + 2;
+                speck.style.position = 'absolute';
+                speck.style.width = `${size}px`;
+                speck.style.height = `${size}px`;
+                speck.style.background = i % 2 === 0 ? '#fde68a' : '#818cf8';
+                speck.style.opacity = (Math.random() * 0.4 + 0.15).toFixed(2);
+                speck.style.left = `${Math.random() * 100}%`;
+                speck.style.top = `${Math.random() * 100}%`;
+                layer.appendChild(speck);
+            }
+            startPixelAnimationLoop();
+        });
+    </script>
+</body>
+</html>
