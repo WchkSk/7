@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DualSub Studio — แปลภาษา & ซับคู่ YouTube (EN-TH)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-studio: #0b0f19;
+            --header-h: 64px;
+            --left-w: 62%;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: var(--bg-studio);
+            color: #f1f5f9;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .font-en { font-family: 'Inter', 'Prompt', sans-serif; }
+        .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+        .is-hidden { display: none !important; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* ---------- Workspace layout (normal / wide / cinema) ---------- */
+        .workspace { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1920px; margin: 0 auto; flex: 1; }
+        .right-pane { min-height: 75vh; }
+        @media (min-width: 768px) {
+            .workspace {
+                grid-template-columns: minmax(0, var(--left-w)) minmax(0, 1fr);
+                height: calc(100vh - var(--header-h));
+                height: calc(100dvh - var(--header-h));
+            }
+            .right-pane { min-height: 0; height: 100%; }
+            .left-pane { height: 100%; overflow-y: auto; }
+            .workspace.mode-cinema { display: block; height: auto; }
+            .workspace.mode-cinema .left-pane { height: auto; overflow: visible; }
+            .workspace.mode-cinema .right-pane { height: 85vh; }
+            .workspace.mode-cinema #stage {
+                width: min(100%, calc((100vh - var(--header-h) - 190px) * 16 / 9));
+                margin-left: auto; margin-right: auto;
+            }
+        }
+
+        /* ---------- Stage (player + overlay subtitles) ---------- */
+        #stage { container-type: inline-size; }
+        #stage:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; border: 0; }
+        #ov-box {
+            background: rgba(0, 0, 0, 0.64);
+            backdrop-filter: blur(4px);
+            transition: opacity .18s ease;
+        }
+        #ov-box.ov-hidden { opacity: 0; }
+        .ov-en { font-size: clamp(15px, 2.9cqw, 46px); font-weight: 700; line-height: 1.3; font-family: 'Inter','Prompt',sans-serif; }
+        .ov-th { font-size: clamp(13px, 2.4cqw, 40px); font-weight: 500; line-height: 1.4; color: #fcd34d; margin-top: .15em; }
+        #fs-controls { display: none; }
+        #stage:fullscreen #fs-controls { display: flex; }
+
+        /* ---------- Word-by-word karaoke highlight ---------- */
+        .hw {
+            display: inline-block;
+            padding: 0 4px;
+            margin: 0 1px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: color .1s ease, background-color .1s ease, transform .1s ease;
+        }
+        .hw-next { color: #7c8aa5; }
+        .hw-done { color: #ffffff; }
+        .hw-now  { background: #fde047; color: #0b0f19; transform: scale(1.07); box-shadow: 0 2px 14px rgba(253, 224, 71, .35); }
+        #live-sub-en .hw:hover { outline: 1px dashed #60a5fa; }
+        #ov-en .hw { cursor: default; }
+        #ov-en .hw-next { color: rgba(255,255,255,.55); }
+
+        .sub-item-active {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.22) 0%, rgba(99, 102, 241, 0.12) 100%);
+            border-left: 4px solid #3b82f6;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.15);
+        }
+
+        /* Flashcard 3D Flip */
+        .perspective-1000 { perspective: 1000px; }
+        .flip-inner { transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
+        .flip-inner.is-flipped { transform: rotateY(180deg); }
+        .flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .flip-back { transform: rotateY(180deg); }
+
+        .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+    <!-- ===================== HEADER ===================== -->
+    <header id="app-header" class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-5 py-2.5 shadow-lg">
+        <div class="mx-auto max-w-[1920px] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight flex items-center gap-2">
+                            <span>DualSub Studio</span>
+                            <span class="hidden sm:inline-block text-[11px] font-mono-code bg-blue-500/15 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full">EN ↔ TH</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-400 leading-none mt-0.5">ค้นหา + ดู YouTube พร้อมซับคู่ไฮไลต์ทีละคำ</p>
+                    </div>
+                </div>
+                <button type="button" onclick="openSettings()" class="lg:hidden text-sm bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer">⚙️</button>
+            </div>
+
+            <!-- Smart box: search OR paste link -->
+            <div class="flex flex-1 max-w-3xl items-center gap-2">
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none">🔎</span>
+                    <input id="yt-url-input" type="text"
+                        placeholder="ค้นหาวิดีโอ YouTube หรือวางลิงก์ / Video ID แล้วกด Enter"
+                        class="w-full bg-slate-950/90 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none transition"
+                        onkeydown="if(event.key==='Enter') handleSmartInput()">
+                </div>
+                <button type="button" onclick="handleSmartInput()"
+                    class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-md shadow-blue-600/20 transition active:scale-95 shrink-0 cursor-pointer">
+                    ค้นหา / เล่น
+                </button>
+                <button type="button" onclick="openSettings()" title="ตั้งค่า API key"
+                    class="hidden lg:block text-sm bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">⚙️</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="toast-banner" class="is-hidden fixed bottom-4 right-4 z-50 bg-slate-800 border border-blue-500/50 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm flex items-center gap-2 max-w-[90vw]">
+        <span id="toast-text">แจ้งเตือนระบบ</span>
+    </div>
+
+    <!-- ===================== WORKSPACE ===================== -->
+    <main id="workspace" class="workspace mode-wide">
+
+        <!-- LEFT: PLAYER + LIVE SUBS -->
+        <section class="left-pane flex flex-col border-b md:border-b-0 md:border-r border-slate-800 bg-slate-950 p-3 sm:p-4">
+
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="min-w-0">
+                    <span id="video-category-badge" class="inline-block text-[10px] font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md mb-1">
+                        ซับคู่ซิงค์เวลาอัตโนมัติ (EN + TH)
+                    </span>
+                    <h2 id="current-video-title" class="text-sm sm:text-base font-semibold text-slate-100 truncate">กำลังเตรียมวิดีโอ…</h2>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="player-time-display" class="font-mono-code text-xs text-slate-300">00:00</span>
+                </div>
+            </div>
+
+            <!-- Stage: player + overlay subs (fullscreen-able) -->
+            <div id="stage" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+                <div id="youtube-player" class="absolute inset-0 w-full h-full"></div>
+
+                <div id="ov-wrap" class="absolute inset-x-0 bottom-14 flex justify-center px-3 pointer-events-none">
+                    <div id="ov-box" class="ov-hidden max-w-[92%] text-center rounded-xl px-4 py-2">
+                        <div id="ov-en" class="ov-en"></div>
+                        <div id="ov-th" class="ov-th"></div>
+                    </div>
+                </div>
+
+                <!-- Controls shown only in fullscreen -->
+                <div id="fs-controls" class="absolute top-3 right-3 gap-1.5 items-center bg-black/60 rounded-xl px-2 py-1.5 z-10">
+                    <button type="button" onclick="stepSubtitle(-1)" class="text-xs text-white px-2 py-1 rounded-lg hover:bg-white/20 cursor-pointer">⏮</button>
+                    <button type="button" onclick="toggleLoopCurrentLine()" class="text-xs text-white px-2 py-1 rounded-lg hover:bg-white/20 cursor-pointer">🔁</button>
+                    <button type="button" onclick="stepSubtitle(1)" class="text-xs text-white px-2 py-1 rounded-lg hover:bg-white/20 cursor-pointer">⏭</button>
+                    <button type="button" onclick="cycleOverlayMode()" class="text-xs text-white px-2 py-1 rounded-lg hover:bg-white/20 cursor-pointer">💬</button>
+                    <button type="button" onclick="toggleStageFullscreen()" class="text-xs text-white px-2 py-1 rounded-lg hover:bg-white/20 cursor-pointer">⤡ ออก</button>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" onclick="stepSubtitle(-1)" title="ประโยคก่อนหน้า (←)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">⏮ ก่อนหน้า</button>
+                    <button id="btn-loop-line" type="button" onclick="toggleLoopCurrentLine()" title="วนซ้ำ (L)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">🔁 วนซ้ำประโยคนี้</button>
+                    <button type="button" onclick="stepSubtitle(1)" title="ประโยคถัดไป (→)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">ถัดไป ⏭</button>
+                </div>
+
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button id="btn-overlay" type="button" onclick="cycleOverlayMode()" title="ซับบนวิดีโอ (C)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">💬 ซับบนจอ: EN+TH</button>
+                    <button type="button" onclick="toggleStageFullscreen()" title="เต็มจอพร้อมซับ (F)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">⛶ เต็มจอ</button>
+                </div>
+
+                <div class="flex items-center gap-1 flex-wrap">
+                    <span class="text-[11px] text-slate-400 mr-1">ขนาดจอ:</span>
+                    <button type="button" data-layout="normal" onclick="setLayoutMode('normal')" class="layout-btn text-xs px-2 py-1 rounded-md cursor-pointer">ปกติ</button>
+                    <button type="button" data-layout="wide" onclick="setLayoutMode('wide')" class="layout-btn text-xs px-2 py-1 rounded-md cursor-pointer">ใหญ่</button>
+                    <button type="button" data-layout="cinema" onclick="setLayoutMode('cinema')" class="layout-btn text-xs px-2 py-1 rounded-md cursor-pointer">โรงหนัง</button>
+                </div>
+
+                <div class="flex items-center gap-1 flex-wrap">
+                    <span class="text-[11px] text-slate-400 mr-1">ความเร็ว:</span>
+                    <button type="button" onclick="setPlaybackSpeed(0.5)" data-speed="0.5" class="speed-btn text-xs font-mono-code px-2 py-1 rounded-md cursor-pointer">0.5x</button>
+                    <button type="button" onclick="setPlaybackSpeed(0.75)" data-speed="0.75" class="speed-btn text-xs font-mono-code px-2 py-1 rounded-md cursor-pointer">0.75x</button>
+                    <button type="button" onclick="setPlaybackSpeed(1)" data-speed="1" class="speed-btn text-xs font-mono-code px-2 py-1 rounded-md cursor-pointer">1.0x</button>
+                    <button type="button" onclick="setPlaybackSpeed(1.25)" data-speed="1.25" class="speed-btn text-xs font-mono-code px-2 py-1 rounded-md cursor-pointer">1.25x</button>
+                    <button type="button" onclick="setPlaybackSpeed(1.5)" data-speed="1.5" class="speed-btn text-xs font-mono-code px-2 py-1 rounded-md cursor-pointer">1.5x</button>
+                </div>
+            </div>
+
+            <!-- LIVE DUAL SUBTITLE BOX -->
+            <div class="mt-3 flex-1 min-h-[200px] bg-gradient-to-b from-slate-900 to-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-inner">
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-medium text-blue-400 flex items-center gap-1.5 flex-wrap">
+                            <span>💬 ซับไตเติลปัจจุบัน</span>
+                            <span class="text-slate-500">• คลิกที่คำเพื่อดูคำแปล</span>
+                            <label class="inline-flex items-center gap-1 text-slate-400 cursor-pointer ml-1">
+                                <input id="pause-on-click" type="checkbox" checked class="accent-blue-500">
+                                <span>⏸ หยุดวิดีโอเมื่อคลิกคำ</span>
+                            </label>
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="speakCurrentSubtitle()"
+                                class="text-xs bg-slate-800 hover:bg-blue-600/30 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg transition cursor-pointer">🔊 ฟังเสียง</button>
+                            <button type="button" onclick="sendCurrentSubToTranslator()"
+                                class="text-xs bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg transition cursor-pointer">✨ วิเคราะห์ประโยค</button>
+                        </div>
+                    </div>
+
+                    <div id="live-sub-en" class="font-en text-xl sm:text-2xl md:text-3xl font-bold leading-snug tracking-tight mt-1"></div>
+                    <div id="live-sub-phonetic" class="text-xs sm:text-sm text-sky-400/90 font-medium mt-1.5"></div>
+                    <div id="live-sub-th" class="text-base sm:text-xl text-amber-300/95 font-medium leading-relaxed mt-2 pt-2 border-t border-slate-800/80"></div>
+                </div>
+
+                <div id="word-inspector-bar" class="is-hidden mt-3 bg-slate-950/95 border border-blue-500/40 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="speakInspectedWord()"
+                            class="w-8 h-8 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 flex items-center justify-center shrink-0 cursor-pointer">🔊</button>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span id="inspected-word-en" class="font-en font-bold text-blue-300 text-sm sm:text-base">word</span>
+                                <span id="inspected-word-pos" class="text-[10px] font-mono-code bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">noun</span>
+                                <span id="inspected-word-phonetic" class="text-xs text-slate-400"></span>
+                            </div>
+                            <p id="inspected-word-th" class="text-xs sm:text-sm text-slate-200 mt-0.5">คำแปลภาษาไทย</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="saveInspectedWordToFlashcards()"
+                            class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 py-1.5 rounded-lg transition cursor-pointer">+ บันทึกคำศัพท์</button>
+                        <button type="button" onclick="closeWordInspector()" class="text-xs text-slate-400 hover:text-white px-2 py-1.5 cursor-pointer">✕</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT: SEARCH / TRANSCRIPT / TRANSLATOR / VOCAB -->
+        <section class="right-pane flex flex-col bg-slate-900/60 overflow-hidden">
+
+            <div class="flex items-center border-b border-slate-800 bg-slate-900 px-2 sm:px-4 pt-2 gap-1 shrink-0 overflow-x-auto">
+                <button type="button" onclick="switchRightTab('search')" id="tab-btn-search" class="right-tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap cursor-pointer">🔎 ค้นหา YouTube</button>
+                <button type="button" onclick="switchRightTab('transcript')" id="tab-btn-transcript" class="right-tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap cursor-pointer">📜 ซับไตเติลคู่</button>
+                <button type="button" onclick="switchRightTab('translator')" id="tab-btn-translator" class="right-tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap cursor-pointer">🤖 แปลภาษา</button>
+                <button type="button" onclick="switchRightTab('flashcards')" id="tab-btn-flashcards" class="right-tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+                    <span>🗂️ คลังคำศัพท์</span>
+                    <span id="vocab-count-badge" class="bg-blue-600 text-white text-[10px] font-mono-code px-1.5 rounded-full">4</span>
+                </button>
+            </div>
+
+            <!-- TAB: SEARCH -->
+            <div id="tab-pane-search" class="flex-1 min-h-0 flex-col overflow-y-auto p-4 space-y-4" style="display:none">
+                <form onsubmit="event.preventDefault(); runSearchFromPane();" class="flex gap-2">
+                    <input id="search-input" type="text" placeholder="ค้นหาวิดีโอ เช่น TED, English podcast, BBC Learning English…"
+                        class="flex-1 bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-xl cursor-pointer">ค้นหา</button>
+                </form>
+
+                <div id="search-chips" class="flex flex-wrap gap-1.5"></div>
+                <div id="search-status" class="text-xs text-slate-400"></div>
+                <div id="search-results" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                <div id="home-sections" class="space-y-4">
+                    <div>
+                        <h4 class="text-xs font-bold text-emerald-400 mb-2">⭐ วิดีโอแนะนำ</h4>
+                        <div id="featured-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                    </div>
+                    <div id="history-block" class="is-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-xs font-bold text-sky-400">🕘 ดูล่าสุด</h4>
+                            <button type="button" onclick="clearHistory()" class="text-[11px] text-slate-500 hover:text-rose-400 cursor-pointer">ล้างประวัติ</button>
+                        </div>
+                        <div id="history-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: TRANSCRIPT -->
+            <div id="tab-pane-transcript" class="flex-1 min-h-0 flex-col overflow-hidden" style="display:none">
+                <div class="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <input id="auto-scroll-toggle" type="checkbox" checked class="rounded accent-blue-500">
+                            <span>เลื่อนตามวิดีโอ</span>
+                        </label>
+                        <span id="caption-status" class="text-[11px] text-slate-400"></span>
+                        <span id="translate-progress" class="text-[11px] text-sky-400"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="retryCaptions()"
+                            class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">🔄 ดึงซับใหม่</button>
+                        <button type="button" onclick="toggleImportModal(true)"
+                            class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">📥 นำเข้าซับ</button>
+                    </div>
+                </div>
+                <div id="transcript-list" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 relative"></div>
+            </div>
+
+            <!-- TAB: TRANSLATOR -->
+            <div id="tab-pane-translator" class="flex-1 min-h-0 flex-col overflow-y-auto p-4 space-y-4" style="display:none">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-md">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-blue-400">🌐 โมดูลแปลภาษา & วิเคราะห์โครงสร้างประโยค</span>
+                        <button type="button" onclick="clearTranslatorInput()" class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer">ล้างข้อความ</button>
+                    </div>
+                    <textarea id="translator-input" rows="3"
+                        placeholder="พิมพ์หรือวางประโยคภาษาอังกฤษที่ต้องการแปลเป็นไทยพร้อมคำศัพท์สำคัญ…"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-3 text-sm font-en text-slate-100 placeholder-slate-500 outline-none resize-none transition"></textarea>
+                    <div class="mt-2.5 flex justify-end">
+                        <button type="button" onclick="runSmartTranslation()"
+                            class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-md transition active:scale-95 cursor-pointer">✨ แปลและวิเคราะห์ประโยค</button>
+                    </div>
+                </div>
+
+                <div id="translator-loading" class="is-hidden bg-slate-900/90 border border-blue-500/30 rounded-2xl p-6 text-center">
+                    <div class="inline-block w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-xs sm:text-sm text-blue-300 font-medium">กำลังวิเคราะห์ความหมาย คำอ่าน และไวยากรณ์…</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-amber-400">🇹🇭 คำแปลภาษาไทย</span>
+                            <button type="button" onclick="copyTranslationResult()" class="text-xs text-slate-400 hover:text-white bg-slate-800 px-2.5 py-1 rounded-lg cursor-pointer">📋 คัดลอก</button>
+                        </div>
+                        <p id="trans-output-th" class="text-sm sm:text-base text-slate-100 leading-relaxed font-medium">กดปุ่ม “✨ วิเคราะห์ประโยค” จากซับไตเติลด้านซ้าย หรือพิมพ์ประโยคด้านบนเพื่อดูคำแปล</p>
+                        <div id="trans-output-phonetic" class="mt-2 pt-2 border-t border-slate-800 text-xs text-sky-400"></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <h4 class="text-xs font-bold text-indigo-400 mb-1.5">📘 ไวยากรณ์ & เกร็ดการใช้ภาษา</h4>
+                        <p id="trans-output-grammar" class="text-xs sm:text-sm text-slate-300 leading-relaxed">ระบบจะสรุป Tense สำนวน และบริบทการใช้งานให้</p>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <h4 class="text-xs font-bold text-emerald-400 mb-2.5">🔑 คำศัพท์สำคัญ (กด + เพื่อเก็บเข้าคลัง)</h4>
+                        <div id="trans-vocab-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: FLASHCARDS -->
+            <div id="tab-pane-flashcards" class="flex-1 min-h-0 flex-col overflow-y-auto p-4 space-y-4" style="display:none">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-blue-400">🎴 Flashcards (แตะการ์ดเพื่อพลิก)</span>
+                        <span id="flashcard-progress" class="text-xs font-mono-code text-slate-400">1 / 4</span>
+                    </div>
+                    <div class="perspective-1000 w-full h-44 cursor-pointer" onclick="flipFlashcard()">
+                        <div id="flashcard-inner" class="flip-inner relative w-full h-full">
+                            <div class="flip-face absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-900 border-2 border-blue-500/30 rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-lg">
+                                <span id="fc-pos" class="text-[10px] font-mono-code uppercase bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded mb-2">verb</span>
+                                <h3 id="fc-word-en" class="font-en text-2xl sm:text-3xl font-bold text-white">accelerate</h3>
+                                <p id="fc-phonetic" class="text-xs sm:text-sm text-sky-400 mt-1"></p>
+                                <span class="text-[11px] text-slate-500 mt-3">แตะเพื่อดูความหมายภาษาไทย ↻</span>
+                            </div>
+                            <div class="flip-face flip-back absolute inset-0 bg-gradient-to-br from-indigo-950 to-slate-900 border-2 border-indigo-500/40 rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-lg">
+                                <span class="text-xs text-indigo-300 mb-1">ความหมายภาษาไทย</span>
+                                <h3 id="fc-word-th" class="text-xl sm:text-2xl font-bold text-amber-300"></h3>
+                                <p id="fc-example" class="font-en text-xs text-slate-300 mt-2 italic"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between gap-2">
+                        <button type="button" onclick="prevFlashcard()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-xl border border-slate-700 cursor-pointer">← ก่อนหน้า</button>
+                        <button type="button" onclick="speakFlashcardWord()" class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 text-xs font-semibold px-4 py-2 rounded-xl border border-blue-500/30 cursor-pointer">🔊 ออกเสียง</button>
+                        <button type="button" onclick="nextFlashcard()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-xl border border-slate-700 cursor-pointer">ถัดไป →</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex-1">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h4 class="text-xs font-bold text-slate-300">📚 คำศัพท์ที่บันทึกไว้</h4>
+                        <span class="text-[11px] text-slate-500">บันทึกอัตโนมัติในเบราว์เซอร์</span>
+                    </div>
+                    <div id="saved-vocab-table" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- IMPORT MODAL -->
+    <div id="import-modal" class="is-hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white">📥 นำเข้าซับ (.SRT / .VTT / ข้อความอังกฤษ)</h3>
+                <button type="button" onclick="toggleImportModal(false)" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-3 leading-relaxed">วางเนื้อหา <code class="text-sky-300">.srt</code> / <code class="text-sky-300">.vtt</code> หรือประโยคอังกฤษบรรทัดละประโยค ระบบจะแปลไทยให้อัตโนมัติ</p>
+            <textarea id="import-srt-textarea" rows="6"
+                placeholder="1&#10;00:00:01,000 --> 00:00:04,500&#10;Welcome to our English learning channel!"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl p-3 text-xs font-mono-code text-slate-100 outline-none resize-none"></textarea>
+            <div class="mt-4 flex items-center justify-end gap-2">
+                <button type="button" onclick="toggleImportModal(false)" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">ยกเลิก</button>
+                <button type="button" onclick="processImportedSubtitles()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-md cursor-pointer">✨ สร้างซับคู่ EN-TH</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="is-hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white">⚙️ ตั้งค่า</h3>
+                <button type="button" onclick="closeSettings()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <label class="block text-xs text-slate-300 mb-1">YouTube Data API key (ไม่บังคับ แต่ทำให้ค้นหาเสถียรที่สุด)</label>
+            <input id="set-yt-key" type="password" autocomplete="off" placeholder="AIza…"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-mono-code text-slate-100 outline-none mb-1">
+            <p class="text-[11px] text-slate-500 mb-3">ขอฟรีได้ที่ Google Cloud Console → เปิด YouTube Data API v3 • ถ้าเว้นว่าง ระบบจะลองค้นหาผ่านเซิร์ฟเวอร์สาธารณะ (Piped/Invidious) ซึ่งบางครั้งล่มได้</p>
+            <label class="block text-xs text-slate-300 mb-1">Gemini API key (ไม่บังคับ — ใช้วิเคราะห์ไวยากรณ์ละเอียด)</label>
+            <input id="set-gemini-key" type="password" autocomplete="off" placeholder="AIza…"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-mono-code text-slate-100 outline-none mb-1">
+            <p class="text-[11px] text-slate-500">key เก็บไว้ในเบราว์เซอร์เครื่องคุณเท่านั้น (localStorage)</p>
+            <div class="mt-4 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeSettings()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">ยกเลิก</button>
+                <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. PRESETS (demo subtitles are fallback only — real captions are fetched)
+        // =====================================================================
+        const VIDEO_PRESETS = {
+            ted: {
+                videoId: '5MgBikgcWnY',
+                title: 'The first 20 hours — how to learn anything | Josh Kaufman',
+                category: '🎙️ TEDx Talk • พัฒนาตนเอง',
+                subtitles: [
+                    { start: 0, end: 4.5, en: "Two years ago, my life changed forever.", phonetic: "ทู เยียร์ส อะโก, มาย ไลฟ์ เชนจ์ด ฟอร์เอฟเวอร์", th: "สองปีที่แล้ว ชีวิตของผมเปลี่ยนไปตลอดกาล" },
+                    { start: 4.5, end: 9.0, en: "My wife Kelsey and I welcomed our daughter Lyla into the world.", phonetic: "มาย ไวฟ์ เคลซีย์ แอนด์ ไอ เวลคัมด์ เอาเออร์ ดอเทอร์ ไลลา อินทู เดอะ เวิลด์", th: "ผมและเคลซีย์ภรรยาของผม ได้ต้อนรับลูกสาวตัวน้อยชื่อไลลาเข้าสู่โลกใบนี้" },
+                    { start: 9.0, end: 14.5, en: "Now, becoming a parent is an amazing experience.", phonetic: "นาว, บีคัมมิง อะ แพเรินท์ อิส แอน อะเมซิง เอ็กซ์พีเรียนซ์", th: "การได้เป็นพ่อแม่นั้นเป็นประสบการณ์ที่มหัศจรรย์มากครับ" },
+                    { start: 14.5, end: 19.5, en: "Your whole world changes overnight.", phonetic: "ยัวร์ โฮล เวิลด์ เชนเจส โอเวอร์ไนท์", th: "โลกทั้งใบของคุณเปลี่ยนไปในชั่วข้ามคืน" },
+                    { start: 19.5, end: 25.0, en: "And all of a sudden, you have very little free time.", phonetic: "แอนด์ ออล ออฟ อะ ซัดเดิน, ยู แฮฟ เวรี ลิตเทิล ฟรี ไทม์", th: "และทันใดนั้นเอง คุณก็แทบจะไม่มีเวลาว่างเหลืออยู่เลย" },
+                    { start: 25.0, end: 31.0, en: "I love to learn new things and acquire new skills.", phonetic: "ไอ เลิฟ ทู เลิร์น นิว ธิงส์ แอนด์ แอคไควร์ นิว สกิลส์", th: "ผมเป็นคนชอบเรียนรู้สิ่งใหม่ๆ และฝึกฝนทักษะใหม่ๆ อยู่เสมอ" },
+                    { start: 31.0, end: 37.5, en: "So how can we accelerate the learning process effectively?", phonetic: "โซ ฮาว แคน วี แอคเซลเลอเรท เดอะ เลิร์นนิง โพรเซส เอฟเฟคทีฟลี", th: "แล้วเราจะสามารถเร่งกระบวนการเรียนรู้ให้มีประสิทธิภาพได้อย่างไร?" },
+                    { start: 37.5, end: 44.0, en: "Research shows it takes about twenty hours of focused practice.", phonetic: "รีเสิร์ช โชวส์ อิท เทคส์ อะเบาท์ ทเวนตี เอาเออร์ส ออฟ โฟกัสท์ แพรคทิส", th: "งานวิจัยชี้ให้เห็นว่ามันใช้เวลาฝึกฝนอย่างจดจ่อเพียงประมาณ 20 ชั่วโมงเท่านั้น" }
+                ]
+            },
+            tech: {
+                videoId: 'aircAruvnKk',
+                title: 'But what is a neural network? | Deep Learning Chapter 1',
+                category: '💻 Tech & AI • วิทยาศาสตร์คอมพิวเตอร์',
+                subtitles: [
+                    { start: 0, end: 4.5, en: "This is a three, written in sloppy handwriting.", phonetic: "ดิส อิส อะ ทรี, ริทเทิน อิน สลอพพี แฮนด์ไรทิง", th: "นี่คือเลขสาม ที่ถูกเขียนด้วยลายมือหวัดๆ" },
+                    { start: 4.5, end: 9.5, en: "It is rendered on a grid of twenty-eight by twenty-eight pixels.", phonetic: "อิท อิส เรนเดิร์ด ออน อะ กริด ออฟ ทเวนตี-เอท บาย ทเวนตี-เอท พิกเซลส์", th: "มันถูกแสดงผลอยู่บนตารางขนาด 28 คูณ 28 พิกเซล" },
+                    { start: 9.5, end: 15.0, en: "Your brain has no trouble recognizing it as a three.", phonetic: "ยัวร์ เบรน แฮส โน ทรับเบิล เรคคอกไนซิง อิท แอส อะ ทรี", th: "สมองของคุณไม่มีปัญหาเลยในการจดจำว่านี่คือเลขสาม" },
+                    { start: 15.0, end: 21.0, en: "Even though the pixels look completely different each time.", phonetic: "อีเวน โธ เดอะ พิกเซลส์ ลุค คอมพลีทลี ดิฟเฟอเรนท์ อีช ไทม์", th: "แม้ว่าจุดพิกเซลจะดูแตกต่างกันโดยสิ้นเชิงในแต่ละครั้งก็ตาม" },
+                    { start: 21.0, end: 27.5, en: "Writing a traditional program to recognize digits is surprisingly hard.", phonetic: "ไรทิง อะ เทรดิชันนัล โพรแกรม ทู เรคคอกไนซ์ ดิจิทส์ อิส เซอร์ไพรซิงลี ฮาร์ด", th: "การเขียนโปรแกรมแบบดั้งเดิมเพื่อจดจำตัวเลขนั้นยากอย่างน่าประหลาดใจ" },
+                    { start: 27.5, end: 34.0, en: "That is where machine learning and neural networks shine.", phonetic: "แดท อิส แวร์ แมชชีน เลิร์นนิง แอนด์ นิวรัล เน็ตเวิร์คส์ ไชน์", th: "นั่นคือจุดที่การเรียนรู้ของเครื่องและโครงข่ายประสาทเทียมโดดเด่นขึ้นมา" }
+                ]
+            },
+            story: {
+                videoId: 'UF8uR6Z6KLc',
+                title: "Steve Jobs' 2005 Stanford Commencement Address",
+                category: '📖 Inspiring Speech • สุนทรพจน์ระดับโลก',
+                subtitles: [
+                    { start: 0, end: 5.0, en: "I am honored to be with you today at your commencement.", phonetic: "ไอ แอม ออเนิร์ด ทู บี วิธ ยู ทูเดย์ แอท ยัวร์ คอมเมนซ์เมนท์", th: "ผมรู้สึกเป็นเกียรติอย่างยิ่งที่ได้มาร่วมงานรับปริญญาของคุณในวันนี้" },
+                    { start: 5.0, end: 10.5, en: "From one of the finest universities in the world.", phonetic: "ฟรอม วัน ออฟ เดอะ ไฟเนสท์ ยูนิเวอร์ซิตีส์ อิน เดอะ เวิลด์", th: "จากหนึ่งในมหาวิทยาลัยที่ดีที่สุดในโลกแห่งนี้" },
+                    { start: 10.5, end: 16.0, en: "Today I want to tell you three stories from my life.", phonetic: "ทูเดย์ ไอ วอนท์ ทู เทล ยู ทรี สตอรีส์ ฟรอม มาย ไลฟ์", th: "วันนี้ผมอยากจะเล่าเรื่องราว 3 เรื่องจากชีวิตของผมให้พวกคุณฟัง" },
+                    { start: 16.0, end: 22.0, en: "That's it. No big deal. Just three stories.", phonetic: "แดทส์ อิท. โน บิ๊ก ดีล. จัสท์ ทรี สตอรีส์", th: "แค่นั้นแหละครับ ไม่ใช่เรื่องใหญ่อะไร แค่เรื่องราวสามเรื่อง" },
+                    { start: 22.0, end: 28.5, en: "The first story is about connecting the dots.", phonetic: "เดอะ เฟิร์สท์ สตอรี อิส อะเบาท์ คอนเนคทิง เดอะ ดอทส์", th: "เรื่องแรกเป็นเรื่องเกี่ยวกับการเชื่อมต่อจุดต่างๆ ในชีวิตเข้าด้วยกัน" }
+                ]
+            }
+        };
+
+        const SEARCH_CHIPS = [
+            ['🎧 English listening', 'English listening practice'],
+            ['🎤 TED Talks', 'TED talk'],
+            ['🗞️ Slow news', 'slow English news'],
+            ['💬 Conversation', 'English conversation practice'],
+            ['🎙️ Podcast', 'easy English podcast'],
+            ['🎬 Movie clips', 'movie scene English subtitles'],
+            ['🇹🇭 เรียนอังกฤษ', 'เรียนภาษาอังกฤษ']
+        ];
+
+        // Public mirrors used when no YouTube Data API key is set (availability varies)
+        const PIPED_INSTANCES = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.leptons.xyz'];
+        const INVIDIOUS_INSTANCES = ['https://inv.nadeko.net', 'https://yewtu.be', 'https://invidious.nerdvpn.de'];
+
+        // =====================================================================
+        // 2. MINI DICTIONARY
+        // =====================================================================
+        const MINI_DICTIONARY = {
+            "two": { pos: "number", phonetic: "/tuː/", th: "สอง (2)" },
+            "years": { pos: "noun", phonetic: "/jɪərz/", th: "ปี (พหูพจน์)" },
+            "ago": { pos: "adverb", phonetic: "/əˈɡoʊ/", th: "ที่ผ่านมาแล้ว, ในอดีต" },
+            "life": { pos: "noun", phonetic: "/laɪf/", th: "ชีวิต" },
+            "changed": { pos: "verb", phonetic: "/tʃeɪndʒd/", th: "เปลี่ยนแปลงไป" },
+            "forever": { pos: "adverb", phonetic: "/fəˈrev.ər/", th: "ตลอดกาล" },
+            "welcomed": { pos: "verb", phonetic: "/ˈwel.kəmd/", th: "ต้อนรับ" },
+            "daughter": { pos: "noun", phonetic: "/ˈdɔː.tər/", th: "ลูกสาว" },
+            "world": { pos: "noun", phonetic: "/wɜːrld/", th: "โลก" },
+            "parent": { pos: "noun", phonetic: "/ˈper.ənt/", th: "พ่อแม่, ผู้ปกครอง" },
+            "amazing": { pos: "adj.", phonetic: "/əˈmeɪ.zɪŋ/", th: "น่าทึ่ง, มหัศจรรย์" },
+            "experience": { pos: "noun", phonetic: "/ɪkˈspɪr.i.əns/", th: "ประสบการณ์" },
+            "overnight": { pos: "adverb", phonetic: "/ˌoʊ.vərˈnaɪt/", th: "ในชั่วข้ามคืน" },
+            "sudden": { pos: "adj.", phonetic: "/ˈsʌd.ən/", th: "กะทันหัน, ทันใดนั้น" },
+            "learn": { pos: "verb", phonetic: "/lɜːrn/", th: "เรียนรู้" },
+            "acquire": { pos: "verb", phonetic: "/əˈkwaɪər/", th: "ได้รับ, สั่งสม (ทักษะ)" },
+            "skills": { pos: "noun", phonetic: "/skɪlz/", th: "ทักษะ, ความชำนาญ" },
+            "accelerate": { pos: "verb", phonetic: "/əkˈsel.ə.reɪt/", th: "เร่งความเร็ว, ทำให้เร็วขึ้น" },
+            "learning": { pos: "noun", phonetic: "/ˈlɜːr.nɪŋ/", th: "การเรียนรู้" },
+            "process": { pos: "noun", phonetic: "/ˈprɑː.ses/", th: "กระบวนการ, ขั้นตอน" },
+            "effectively": { pos: "adverb", phonetic: "/ɪˈfek.tɪv.li/", th: "อย่างมีประสิทธิภาพ" },
+            "research": { pos: "noun", phonetic: "/rɪˈsɜːrtʃ/", th: "งานวิจัย, การค้นคว้า" },
+            "focused": { pos: "adj.", phonetic: "/ˈfoʊ.kəst/", th: "ที่จดจ่อ, มีสมาธิแน่วแน่" },
+            "practice": { pos: "noun", phonetic: "/ˈpræk.tɪs/", th: "การฝึกฝน, การปฏิบัติ" },
+            "sloppy": { pos: "adj.", phonetic: "/ˈslɑː.pi/", th: "ไม่เรียบร้อย, หวัดๆ" },
+            "handwriting": { pos: "noun", phonetic: "/ˈhændˌraɪ.tɪŋ/", th: "ลายมือเขียน" },
+            "rendered": { pos: "verb", phonetic: "/ˈren.dərd/", th: "แสดงผล, ถ่ายทอดภาพ" },
+            "brain": { pos: "noun", phonetic: "/breɪn/", th: "สมอง" },
+            "trouble": { pos: "noun", phonetic: "/ˈtrʌb.əl/", th: "ปัญหา, ความยุ่งยาก" },
+            "recognizing": { pos: "verb", phonetic: "/ˈrek.əɡ.naɪ.zɪŋ/", th: "การจดจำ, การจำแนกได้" },
+            "completely": { pos: "adverb", phonetic: "/kəmˈpliːt.li/", th: "อย่างสมบูรณ์, โดยสิ้นเชิง" },
+            "different": { pos: "adj.", phonetic: "/ˈdɪf.ər.ənt/", th: "แตกต่างกัน" },
+            "traditional": { pos: "adj.", phonetic: "/trəˈdɪʃ.ən.əl/", th: "แบบดั้งเดิม" },
+            "surprisingly": { pos: "adverb", phonetic: "/sərˈpraɪ.zɪŋ.li/", th: "อย่างน่าประหลาดใจ" },
+            "honored": { pos: "adj.", phonetic: "/ˈɑː.nərd/", th: "รู้สึกเป็นเกียรติ" },
+            "commencement": { pos: "noun", phonetic: "/kəˈmens.mənt/", th: "พิธีสำเร็จการศึกษา, การเริ่มต้น" },
+            "finest": { pos: "adj.", phonetic: "/ˈfaɪ.nɪst/", th: "ดีที่สุด, ยอดเยี่ยมที่สุด" },
+            "connecting": { pos: "verb", phonetic: "/kəˈnek.tɪŋ/", th: "การเชื่อมต่อ" }
+        };
+
+        function lookupDict(word) {
+            if (MINI_DICTIONARY[word]) return MINI_DICTIONARY[word];
+            const variants = [word.replace(/s$/, ''), word.replace(/es$/, ''), word.replace(/ed$/, ''), word.replace(/d$/, ''), word.replace(/ing$/, ''), word.replace(/ing$/, 'e'), word.replace(/ly$/, '')];
+            for (const v of variants) if (v !== word && MINI_DICTIONARY[v]) return MINI_DICTIONARY[v];
+            return null;
+        }
+
+        // =====================================================================
+        // 3. STATE
+        // =====================================================================
+        let ytPlayer = null;
+        let isPlayerReady = false;
+        let pendingVideo = null;
+        let currentVideoId = null;
+        let captionToken = 0;
+        let translateJobId = 0;
+
+        let activeSubtitles = [];
+        let activeSubIndex = -1;
+        let currentWords = [];
+        let wordEls = [];
+        let lastWordIdx = -2;
+        let loopCurrentLine = false;
+        let currentlyInspectedWord = null;
+        let ovMode = 'both'; // both | en | off
+        let lastOvVisible = null;
+        let lastTimeText = '';
+        let rafId = null;
+
+        let savedVocabList = JSON.parse(localStorage.getItem('dualsub_vocab_v1') || 'null') || [
+            { en: "accelerate", pos: "verb", phonetic: "/əkˈsel.ə.reɪt/ • แอค-เซล-เลอ-เรท", th: "เร่งความเร็ว, ทำให้เร็วขึ้น", example: "How can we accelerate the learning process?" },
+            { en: "acquire", pos: "verb", phonetic: "/əˈkwaɪər/ • แอค-ไควร์", th: "ได้รับ, ฝึกฝนจนได้มา (ทักษะ)", example: "I love to acquire new skills every year." },
+            { en: "commencement", pos: "noun", phonetic: "/kəˈmens.mənt/ • คอม-เมนซ์-เมนท์", th: "พิธีรับปริญญา, การเริ่มต้น", example: "Thank you for inviting me to your commencement." },
+            { en: "recognizing", pos: "verb", phonetic: "/ˈrek.əɡ.naɪ.zɪŋ/ • เรค-คอก-ไน-ซิง", th: "การจดจำ, การแยกแยะได้", example: "Your brain has no trouble recognizing patterns." }
+        ];
+        let currentCardIdx = 0;
+
+        // ---------- Settings ----------
+        function getSettings() {
+            try { return JSON.parse(localStorage.getItem('dualsub_settings_v1') || '{}') || {}; } catch (e) { return {}; }
+        }
+        function openSettings() {
+            const s = getSettings();
+            document.getElementById('set-yt-key').value = s.ytKey || '';
+            document.getElementById('set-gemini-key').value = s.geminiKey || '';
+            document.getElementById('settings-modal').classList.remove('is-hidden');
+        }
+        function closeSettings() { document.getElementById('settings-modal').classList.add('is-hidden'); }
+        function saveSettings() {
+            const s = {
+                ytKey: document.getElementById('set-yt-key').value.trim(),
+                geminiKey: document.getElementById('set-gemini-key').value.trim()
+            };
+            try { localStorage.setItem('dualsub_settings_v1', JSON.stringify(s)); } catch (e) {}
+            closeSettings();
+            showToast('✅ บันทึกการตั้งค่าแล้ว');
+        }
+
+        // =====================================================================
+        // 4. YOUTUBE PLAYER + FRAME LOOP (word-level sync)
+        // =====================================================================
+        function onYouTubeIframeAPIReady() {
+            ytPlayer = new YT.Player('youtube-player', {
+                width: '100%',
+                height: '100%',
+                playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0, fs: 0, iv_load_policy: 3 },
+                events: {
+                    onReady: () => {
+                        isPlayerReady = true;
+                        if (pendingVideo) {
+                            const p = pendingVideo; pendingVideo = null;
+                            if (p.autoplay) ytPlayer.loadVideoById(p.id); else ytPlayer.cueVideoById(p.id);
+                        }
+                        startFrameLoop();
+                    },
+                    onStateChange: onPlayerStateChange,
+                    onError: (e) => {
+                        const code = e && e.data;
+                        if (code === 101 || code === 150) showToast('⚠️ เจ้าของวิดีโอไม่อนุญาตให้ฝังเล่นนอก YouTube — ลองวิดีโออื่น');
+                        else showToast('⚠️ เล่นวิดีโอนี้ไม่ได้ (รหัสข้อผิดพลาด ' + code + ')');
+                    }
+                }
+            });
+        }
+
+        function onPlayerStateChange() {
+            try {
+                const d = ytPlayer.getVideoData && ytPlayer.getVideoData();
+                if (d && d.title && d.video_id === currentVideoId) {
+                    setTitle(d.title);
+                    updateHistoryTitle(currentVideoId, d.title);
+                }
+            } catch (e) {}
+        }
+
+        function startFrameLoop() {
+            if (rafId) cancelAnimationFrame(rafId);
+            const frame = () => {
+                rafId = requestAnimationFrame(frame);
+                if (!isPlayerReady || !ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+                const t = ytPlayer.getCurrentTime() || 0;
+
+                const txt = formatSeconds(t);
+                if (txt !== lastTimeText) {
+                    lastTimeText = txt;
+                    document.getElementById('player-time-display').innerText = txt;
+                }
+
+                if (!activeSubtitles.length) return;
+
+                if (loopCurrentLine && activeSubIndex >= 0 && activeSubtitles[activeSubIndex]) {
+                    const cur = activeSubtitles[activeSubIndex];
+                    if (t >= cur.end - 0.12 && t < cur.end + 0.6) {
+                        ytPlayer.seekTo(cur.start, true);
+                        return;
+                    }
+                }
+
+                const idx = findSubIndexAt(t);
+                if (idx !== -1 && idx !== activeSubIndex) setActiveSubtitle(idx, true, t);
+                if (idx !== -1) updateWordHighlight(t);
+                setOverlayVisible(idx !== -1);
+            };
+            rafId = requestAnimationFrame(frame);
+        }
+
+        function findSubIndexAt(t) {
+            let lo = 0, hi = activeSubtitles.length - 1, ans = -1;
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                if (activeSubtitles[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+            }
+            if (ans >= 0 && t < activeSubtitles[ans].end) return ans;
+            return -1;
+        }
+
+        function togglePlay() {
+            if (!isPlayerReady) return;
+            const st = ytPlayer.getPlayerState();
+            if (st === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+        }
+
+        // =====================================================================
+        // 5. OPEN VIDEO / SMART INPUT / PRESETS
+        // =====================================================================
+        function extractYouTubeVideoId(input) {
+            const trimmed = (input || '').trim();
+            if (!trimmed) return null;
+            const patterns = [
+                /(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+                /[?&]v=([a-zA-Z0-9_-]{11})/
+            ];
+            for (const regex of patterns) {
+                const m = trimmed.match(regex);
+                if (m && m[1]) return m[1];
+            }
+            if (/^[A-Za-z0-9_-]{11}$/.test(trimmed) && (/[0-9_-]/.test(trimmed) || (/[a-z]/.test(trimmed) && /[A-Z]/.test(trimmed.slice(1))))) return trimmed;
+            return null;
+        }
+
+        function handleSmartInput() {
+            const raw = document.getElementById('yt-url-input').value.trim();
+            if (!raw) { showToast('⚠️ พิมพ์คำค้นหา หรือวางลิงก์ YouTube ก่อนนะ'); return; }
+            const id = extractYouTubeVideoId(raw);
+            if (id) {
+                openVideo(id, { autoplay: true });
+                switchRightTab('transcript');
+            } else {
+                document.getElementById('search-input').value = raw;
+                switchRightTab('search');
+                runSearch(raw);
+            }
+        }
+
+        function loadPreset(key) {
+            const p = VIDEO_PRESETS[key];
+            if (!p) return;
+            openVideo(p.videoId, { title: p.title, category: p.category, demoSubs: p.subtitles, autoplay: true });
+            switchRightTab('transcript');
+        }
+
+        function openVideo(id, opts = {}) {
+            const { title = '', autoplay = true, demoSubs = null, category = '' } = opts;
+            currentVideoId = id;
+            setTitle(title || ('YouTube • ' + id));
+            setBadge(category || '🎬 กำลังโหลดซับ…');
+            document.getElementById('yt-url-input').value = 'https://www.youtube.com/watch?v=' + id;
+
+            if (isPlayerReady && ytPlayer) {
+                if (autoplay) ytPlayer.loadVideoById(id); else ytPlayer.cueVideoById(id);
+            } else {
+                pendingVideo = { id, autoplay };
+            }
+            addHistory(id, title);
+            loadCaptions(id, demoSubs, !!title);
+        }
+
+        function setTitle(t) { document.getElementById('current-video-title').innerText = t; }
+        function setBadge(t) { document.getElementById('video-category-badge').innerText = t; }
+        function setCaptionStatus(t) { document.getElementById('caption-status').innerText = t; }
+
+        // =====================================================================
+        // 6. CAPTIONS: FETCH + PARSE (VTT with word-level timing when available)
+        // =====================================================================
+        async function fetchWithTimeout(url, ms) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ms || 8000);
+            try {
+                const r = await fetch(url, { signal: ctrl.signal });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r;
+            } finally { clearTimeout(timer); }
+        }
+        async function fetchJson(url, ms) { return (await fetchWithTimeout(url, ms)).json(); }
+        async function fetchText(url, ms) { return (await fetchWithTimeout(url, ms)).text(); }
+
+        async function captionsViaPiped(base, id) {
+            const data = await fetchJson(`${base}/streams/${id}`, 9000);
+            const subs = (data.subtitles || []).filter(s => (s.code || '').toLowerCase().startsWith('en'));
+            if (!subs.length) throw new Error('no en subs');
+            subs.sort((a, b) => (a.autoGenerated ? 1 : 0) - (b.autoGenerated ? 1 : 0));
+            const vtt = await fetchText(subs[0].url, 9000);
+            const cues = parseVtt(vtt);
+            if (!cues.length) throw new Error('empty vtt');
+            return { cues, title: data.title, auto: !!subs[0].autoGenerated };
+        }
+
+        async function captionsViaInvidious(base, id) {
+            const meta = await fetchJson(`${base}/api/v1/captions/${id}`, 9000);
+            const caps = (meta.captions || []).filter(c => (c.language_code || c.languageCode || '').toLowerCase().startsWith('en'));
+            if (!caps.length) throw new Error('no en subs');
+            caps.sort((a, b) => (/auto/i.test(a.label || '') ? 1 : 0) - (/auto/i.test(b.label || '') ? 1 : 0));
+            const c = caps[0];
+            const url = c.url.startsWith('http') ? c.url : base + c.url;
+            const vtt = await fetchText(url, 9000);
+            const cues = parseVtt(vtt);
+            if (!cues.length) throw new Error('empty vtt');
+            return { cues, title: null, auto: /auto/i.test(c.label || '') };
+        }
+
+        function fetchCaptionsForVideo(id) {
+            const tasks = [
+                ...PIPED_INSTANCES.map(b => captionsViaPiped(b, id)),
+                ...INVIDIOUS_INSTANCES.map(b => captionsViaInvidious(b, id))
+            ];
+            return Promise.any(tasks);
+        }
+
+        function vttTime(s) {
+            let sec = 0;
+            s.replace(',', '.').split(':').forEach(p => { sec = sec * 60 + parseFloat(p); });
+            return sec;
+        }
+        function decodeEntities(s) {
+            return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
+        }
+        function cleanCueText(s) {
+            return decodeEntities(s.replace(/<[^>]*>/g, '')).replace(/^\s*>>\s*/, '').replace(/\s+/g, ' ').trim();
+        }
+        function parseTimedLine(line, cueStart) {
+            const parts = line.split(/<(\d{1,2}:\d{2}:\d{2}[.,]\d{3})>/);
+            const words = [];
+            let curTime = cueStart;
+            for (let i = 0; i < parts.length; i += 2) {
+                if (i > 0) curTime = vttTime(parts[i - 1]);
+                cleanCueText(parts[i]).split(/\s+/).filter(Boolean).forEach(w => words.push({ t: w, start: curTime }));
+            }
+            return words;
+        }
+
+        function parseVtt(raw) {
+            const text = raw.replace(/\r/g, '').replace(/^\uFEFF/, '').replace(/^WEBVTT[^\n]*\n/, '');
+            const blocks = text.split(/\n\s*\n/);
+            const tsRe = /((?:\d+:)?\d{1,2}:\d{2}[.,]\d{3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{3})/;
+            const timedRe = /<\d{1,2}:\d{2}:\d{2}[.,]\d{3}>/;
+            const cues = [];
+            let prevText = '';
+            for (const b of blocks) {
+                const lines = b.split('\n');
+                const idx = lines.findIndex(l => tsRe.test(l));
+                if (idx < 0) continue;
+                const m = lines[idx].match(tsRe);
+                const start = vttTime(m[1]), end = vttTime(m[2]);
+                const body = lines.slice(idx + 1).filter(l => l.trim());
+                if (!body.length) continue;
+                const timedLine = body.find(l => timedRe.test(l));
+                let words = null, en;
+                if (timedLine) {
+                    words = parseTimedLine(timedLine, start);
+                    en = words.map(w => w.t).join(' ');
+                } else {
+                    if (end - start < 0.15) continue; // rolling-caption duplicate
+                    en = cleanCueText(body.join(' '));
+                }
+                if (!en || en === prevText) continue;
+                prevText = en;
+                cues.push({ start, end, en, words });
+            }
+            return cues;
+        }
+
+        function prepareSubs(arr) {
+            const subs = arr.map(c => ({
+                start: c.start, end: c.end, en: c.en,
+                th: c.th || '', phonetic: c.phonetic || '',
+                words: c.words ? c.words.map(w => ({ t: w.t, start: w.start })) : null
+            })).sort((a, b) => a.start - b.start);
+
+            for (let i = 0; i < subs.length; i++) {
+                const s = subs[i], next = subs[i + 1];
+                if (next && s.end > next.start && next.start > s.start) s.end = next.start;
+                if (s.end - s.start < 0.4) s.end = next ? Math.min(s.start + 0.4, Math.max(next.start, s.start + 0.1)) : s.start + 0.4;
+                if (s.words) {
+                    s.words = s.words.filter(w => w.start < s.end + 0.5);
+                    for (let k = 0; k < s.words.length; k++) {
+                        s.words[k].end = k < s.words.length - 1 ? s.words[k + 1].start : s.end;
+                    }
+                    if (!s.words.length) s.words = null;
+                }
+            }
+            return subs;
+        }
+
+        function estimateWordTimings(sub) {
+            const toks = sub.en.split(/\s+/).filter(Boolean);
+            const weights = toks.map(w => {
+                const letters = w.replace(/[^\p{L}\p{N}]/gu, '').length;
+                let wt = Math.max(2, letters) + 1;
+                if (/[,;:]$/.test(w)) wt += 2;
+                if (/[.!?…]$/.test(w)) wt += 4;
+                return wt;
+            });
+            const total = weights.reduce((a, b) => a + b, 0) || 1;
+            const dur = (sub.end - sub.start) * 0.96;
+            let acc = 0;
+            return toks.map((t, i) => {
+                const s = sub.start + (acc / total) * dur;
+                acc += weights[i];
+                const e = sub.start + (acc / total) * dur;
+                return { t, start: s, end: e };
+            });
+        }
+        function getWordTimings(sub) {
+            if (sub.words && sub.words.length) return sub.words;
+            if (!sub._est) sub._est = estimateWordTimings(sub);
+            return sub._est;
+        }
+
+        async function loadCaptions(id, demoSubs, titleKnown) {
+            const token = ++captionToken;
+            translateJobId++;
+            activeSubtitles = [];
+            activeSubIndex = -1;
+            renderTranscriptList();
+            showLivePlaceholder('⏳ กำลังดึงซับไตเติลภาษาอังกฤษจาก YouTube…');
+            setCaptionStatus('⏳ กำลังดึงซับ…');
+            document.getElementById('translate-progress').innerText = '';
+
+            try {
+                const res = await fetchCaptionsForVideo(id);
+                if (token !== captionToken) return;
+                activeSubtitles = prepareSubs(res.cues);
+                renderTranscriptList();
+                const hasWordTiming = activeSubtitles.some(s => s.words);
+                setBadge(`ซับจริงจาก YouTube (${res.auto ? 'สร้างอัตโนมัติ' : 'ซับทางการ'}) • ${hasWordTiming ? 'ไฮไลต์ตามเวลาจริงรายคำ' : 'ไฮไลต์รายคำแบบประมาณเวลา'}`);
+                setCaptionStatus(`✅ ซับ ${activeSubtitles.length} บรรทัด`);
+                if (res.title && !titleKnown) setTitle(res.title);
+                setActiveSubtitle(0, false, activeSubtitles[0].start);
+                startTranslation();
+            } catch (e) {
+                if (token !== captionToken) return;
+                if (demoSubs) {
+                    activeSubtitles = prepareSubs(demoSubs);
+                    renderTranscriptList();
+                    setBadge('⚠️ ซับตัวอย่าง (ดึงซับจริงไม่ได้ — เวลาอาจไม่ตรงกับเสียงในคลิป)');
+                    setCaptionStatus('⚠️ ใช้ซับตัวอย่าง');
+                    setActiveSubtitle(0, false, activeSubtitles[0].start);
+                } else {
+                    renderTranscriptList();
+                    setBadge('🎬 ยังไม่มีซับ — นำเข้า .SRT/.VTT ได้');
+                    setCaptionStatus('⚠️ ไม่พบซับอังกฤษอัตโนมัติ');
+                    showLivePlaceholder('ไม่พบซับอังกฤษของวิดีโอนี้ (หรือเซิร์ฟเวอร์ดึงซับไม่ตอบสนอง) — กด “📥 นำเข้าซับ” เพื่อวาง .SRT/.VTT หรือกด “🔄 ดึงซับใหม่”');
+                }
+            }
+        }
+
+        function retryCaptions() {
+            if (!currentVideoId) return;
+            loadCaptions(currentVideoId, null, true);
+        }
+
+        // =====================================================================
+        // 7. SUBTITLE RENDERING + WORD KARAOKE HIGHLIGHT
+        // =====================================================================
+        function showLivePlaceholder(msg) {
+            currentWords = []; wordEls = []; lastWordIdx = -2;
+            const en = document.getElementById('live-sub-en');
+            en.innerHTML = '';
+            const p = document.createElement('span');
+            p.className = 'text-sm sm:text-base font-medium text-slate-400';
+            p.textContent = msg;
+            en.appendChild(p);
+            document.getElementById('live-sub-phonetic').innerText = '';
+            document.getElementById('live-sub-th').innerText = '';
+            document.getElementById('ov-en').innerHTML = '';
+            document.getElementById('ov-th').innerText = '';
+            setOverlayVisible(false);
+        }
+
+        function renderTranscriptList() {
+            const listEl = document.getElementById('transcript-list');
+            listEl.innerHTML = '';
+            if (!activeSubtitles.length) {
+                const empty = document.createElement('div');
+                empty.className = 'text-center text-sm text-slate-500 py-10';
+                empty.textContent = 'ยังไม่มีซับไตเติล';
+                listEl.appendChild(empty);
+                return;
+            }
+            const frag = document.createDocumentFragment();
+            activeSubtitles.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.id = `sub-row-${index}`;
+                row.className = 'p-3 rounded-xl border border-slate-800/90 bg-slate-900/70 hover:bg-slate-800/80 transition cursor-pointer';
+                row.onclick = () => {
+                    if (isPlayerReady && ytPlayer) { ytPlayer.seekTo(item.start, true); ytPlayer.playVideo(); }
+                    setActiveSubtitle(index, false, item.start);
+                };
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-mono-code text-[11px] text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">${formatSeconds(item.start)} – ${formatSeconds(item.end)}</span>
+                        <button type="button" onclick="event.stopPropagation(); analyzeSpecificLine(${index})"
+                            class="text-[11px] text-slate-400 hover:text-indigo-300 px-2 py-0.5 rounded hover:bg-slate-700/70 transition cursor-pointer">✨ แปลละเอียด</button>
+                    </div>
+                    <p class="font-en text-sm sm:text-[15px] font-semibold text-slate-100 leading-snug">${escapeHtml(item.en)}</p>
+                    <p id="sub-th-${index}" class="text-xs sm:text-sm mt-1 leading-relaxed ${item.th ? 'text-amber-300/90' : 'text-slate-500'}">${item.th ? escapeHtml(item.th) : 'กำลังแปล…'}</p>
+                `;
+                frag.appendChild(row);
+            });
+            listEl.appendChild(frag);
+        }
+
+        function setActiveSubtitle(index, autoScroll, t) {
+            const sub = activeSubtitles[index];
+            if (!sub) return;
+            const prev = activeSubIndex;
+            activeSubIndex = index;
+
+            currentWords = getWordTimings(sub);
+            lastWordIdx = -2;
+            wordEls = [];
+
+            ['live-sub-en', 'ov-en'].forEach((cid, ci) => {
+                const container = document.getElementById(cid);
+                container.innerHTML = '';
+                const els = [];
+                currentWords.forEach((w) => {
+                    const span = document.createElement('span');
+                    span.className = 'hw hw-next';
+                    span.textContent = w.t;
+                    if (ci === 0) span.onclick = () => inspectWord(w.t);
+                    container.appendChild(span);
+                    container.appendChild(document.createTextNode(' '));
+                    els.push(span);
+                });
+                wordEls.push(els);
+            });
+
+            const ph = document.getElementById('live-sub-phonetic');
+            ph.innerText = sub.phonetic ? `🗣️ ${sub.phonetic}` : '';
+            renderThaiLine(sub);
+
+            const oldRow = prev >= 0 ? document.getElementById(`sub-row-${prev}`) : null;
+            if (oldRow) oldRow.classList.remove('sub-item-active');
+            const row = document.getElementById(`sub-row-${index}`);
+            if (row) {
+                row.classList.add('sub-item-active');
+                const auto = document.getElementById('auto-scroll-toggle');
+                if (autoScroll && auto && auto.checked) {
+                    const list = document.getElementById('transcript-list');
+                    if (list && list.offsetParent !== null) {
+                        list.scrollTo({ top: Math.max(0, row.offsetTop - list.clientHeight / 3), behavior: 'smooth' });
+                    }
+                }
+            }
+
+            updateWordHighlight(typeof t === 'number' ? t : sub.start);
+        }
+
+        function renderThaiLine(sub) {
+            const thEl = document.getElementById('live-sub-th');
+            const ovTh = document.getElementById('ov-th');
+            if (sub.th) {
+                thEl.innerText = sub.th;
+                thEl.classList.remove('text-slate-500');
+                thEl.classList.add('text-amber-300/95');
+                ovTh.innerText = sub.th;
+            } else {
+                thEl.innerText = 'กำลังแปลเป็นไทย…';
+                thEl.classList.add('text-slate-500');
+                thEl.classList.remove('text-amber-300/95');
+                ovTh.innerText = '';
+            }
+        }
+
+        function updateWordHighlight(t) {
+            if (!currentWords.length) return;
+            let cur = -1;
+            for (let i = 0; i < currentWords.length; i++) {
+                if (t >= currentWords[i].start) cur = i; else break;
+            }
+            if (cur === lastWordIdx) return;
+            lastWordIdx = cur;
+            wordEls.forEach((list) => {
+                list.forEach((el, i) => {
+                    el.className = 'hw ' + (i < cur ? 'hw-done' : (i === cur ? 'hw-now' : 'hw-next'));
+                });
+            });
+        }
+
+        function applyTranslation(i) {
+            const sub = activeSubtitles[i];
+            if (!sub) return;
+            const el = document.getElementById(`sub-th-${i}`);
+            if (el) {
+                el.textContent = sub.th;
+                el.classList.remove('text-slate-500');
+                el.classList.add('text-amber-300/90');
+            }
+            if (i === activeSubIndex) renderThaiLine(sub);
+        }
+
+        // ---------- Overlay on video ----------
+        function setOverlayVisible(vis) {
+            const show = vis && ovMode !== 'off' && activeSubtitles.length > 0;
+            if (show === lastOvVisible) return;
+            lastOvVisible = show;
+            document.getElementById('ov-box').classList.toggle('ov-hidden', !show);
+        }
+        function cycleOverlayMode() {
+            ovMode = ovMode === 'both' ? 'en' : (ovMode === 'en' ? 'off' : 'both');
+            const label = { both: 'EN+TH', en: 'EN', off: 'ปิด' }[ovMode];
+            document.getElementById('btn-overlay').innerText = `💬 ซับบนจอ: ${label}`;
+            document.getElementById('ov-th').classList.toggle('is-hidden', ovMode !== 'both');
+            lastOvVisible = null;
+            setOverlayVisible(activeSubIndex >= 0);
+        }
+
+        function stepSubtitle(delta) {
+            if (!activeSubtitles.length) return;
+            const base = activeSubIndex < 0 ? 0 : activeSubIndex;
+            const nextIdx = Math.max(0, Math.min(activeSubtitles.length - 1, base + delta));
+            setActiveSubtitle(nextIdx, true, activeSubtitles[nextIdx].start);
+            if (isPlayerReady && ytPlayer) ytPlayer.seekTo(activeSubtitles[nextIdx].start, true);
+        }
+
+        function toggleLoopCurrentLine() {
+            loopCurrentLine = !loopCurrentLine;
+            const btn = document.getElementById('btn-loop-line');
+            btn.classList.toggle('bg-blue-600', loopCurrentLine);
+            btn.classList.toggle('text-white', loopCurrentLine);
+            btn.classList.toggle('bg-slate-800', !loopCurrentLine);
+            showToast(loopCurrentLine ? '🔁 เปิดวนซ้ำประโยคปัจจุบัน' : '▶️ ปิดวนซ้ำแล้ว');
+        }
+
+        function setPlaybackSpeed(rate) {
+            if (isPlayerReady && ytPlayer && typeof ytPlayer.setPlaybackRate === 'function') ytPlayer.setPlaybackRate(rate);
+            document.querySelectorAll('.speed-btn').forEach((btn) => {
+                const on = parseFloat(btn.getAttribute('data-speed')) === rate;
+                btn.className = 'speed-btn text-xs font-mono-code px-2 py-1 rounded-md transition cursor-pointer ' +
+                    (on ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700');
+            });
+        }
+
+        // ---------- Layout / fullscreen ----------
+        function setLayoutMode(mode) {
+            const ws = document.getElementById('workspace');
+            ws.classList.remove('mode-normal', 'mode-wide', 'mode-cinema');
+            ws.classList.add('mode-' + mode);
+            const widths = { normal: '50%', wide: '64%', cinema: '100%' };
+            document.documentElement.style.setProperty('--left-w', widths[mode]);
+            document.querySelectorAll('.layout-btn').forEach((b) => {
+                const on = b.getAttribute('data-layout') === mode;
+                b.className = 'layout-btn text-xs px-2 py-1 rounded-md transition cursor-pointer ' +
+                    (on ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700');
+            });
+            try { localStorage.setItem('dualsub_layout', mode); } catch (e) {}
+            window.scrollTo({ top: 0 });
+        }
+
+        function toggleStageFullscreen() {
+            const st = document.getElementById('stage');
+            if (document.fullscreenElement) { document.exitFullscreen(); return; }
+            if (st.requestFullscreen) st.requestFullscreen().catch(() => showToast('⚠️ เบราว์เซอร์ไม่อนุญาตให้เต็มจอ'));
+            else showToast('⚠️ เบราว์เซอร์นี้ไม่รองรับเต็มจอ');
+        }
+
+        function updateHeaderHeight() {
+            const h = document.getElementById('app-header').offsetHeight;
+            document.documentElement.style.setProperty('--header-h', h + 'px');
+        }
+
+        // =====================================================================
+        // 8. WORD INSPECTOR
+        // =====================================================================
+        async function inspectWord(rawToken) {
+            const cleanWord = rawToken.replace(/[^a-zA-Z'-]/g, '').toLowerCase();
+            if (!cleanWord) return;
+
+            if (document.getElementById('pause-on-click').checked && isPlayerReady && ytPlayer) ytPlayer.pauseVideo();
+
+            const bar = document.getElementById('word-inspector-bar');
+            bar.classList.remove('is-hidden');
+            document.getElementById('inspected-word-en').innerText = cleanWord;
+            speakEnglishText(cleanWord);
+
+            const contextSentence = (activeSubtitles[activeSubIndex] && activeSubtitles[activeSubIndex].en) || cleanWord;
+            const entry = lookupDict(cleanWord);
+            if (entry) {
+                currentlyInspectedWord = { en: cleanWord, pos: entry.pos, phonetic: entry.phonetic, th: entry.th, example: contextSentence };
+                setInspector(entry);
+                return;
+            }
+
+            setInspector({ pos: '...', phonetic: '', th: 'กำลังแปลคำศัพท์ในบริบทประโยค…' });
+            const aiWord = await fetchWordDefinition(cleanWord, contextSentence);
+            currentlyInspectedWord = { en: cleanWord, pos: aiWord.pos, phonetic: aiWord.phonetic, th: aiWord.th, example: contextSentence };
+            setInspector(aiWord);
+        }
+        function setInspector(e) {
+            document.getElementById('inspected-word-pos').innerText = e.pos || '';
+            document.getElementById('inspected-word-phonetic').innerText = e.phonetic || '';
+            document.getElementById('inspected-word-th').innerText = e.th || '';
+        }
+        function closeWordInspector() { document.getElementById('word-inspector-bar').classList.add('is-hidden'); }
+        function speakInspectedWord() { if (currentlyInspectedWord) speakEnglishText(currentlyInspectedWord.en); }
+        function speakCurrentSubtitle() { const s = activeSubtitles[activeSubIndex]; if (s) speakEnglishText(s.en); }
+        function saveInspectedWordToFlashcards() { if (currentlyInspectedWord) addWordToFlashcards(currentlyInspectedWord); }
+
+        // =====================================================================
+        // 9. TRANSLATION (Google gtx → Gemini fallback) + AUTO-TRANSLATE SUBS
+        // =====================================================================
+        async function googleTranslate(text) {
+            const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q=' + encodeURIComponent(text);
+            const d = await fetchJson(url, 9000);
+            return (d[0] || []).map(x => x[0]).join('').trim();
+        }
+
+        async function callGeminiWithBackoff(payload) {
+            const key = getSettings().geminiKey || '';
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
+            const delays = key ? [1000, 2000, 4000] : [];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    const data = await response.json();
+                    const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content.parts[0].text;
+                    if (!rawText) throw new Error('Empty response');
+                    return JSON.parse(rawText);
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(res => setTimeout(res, delays[attempt]));
+                }
+            }
+        }
+
+        async function translateLine(text) {
+            try { return await googleTranslate(text); }
+            catch (e) {
+                const r = await callGeminiWithBackoff({
+                    contents: [{ parts: [{ text: `Translate into natural Thai: "${text}"` }] }],
+                    generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { th: { type: 'STRING' } }, required: ['th'] } }
+                });
+                return r.th;
+            }
+        }
+
+        function startTranslation() {
+            const job = ++translateJobId;
+            const subs = activeSubtitles;
+            const pending = [];
+            const startAt = Math.max(0, activeSubIndex);
+            for (let k = 0; k < subs.length; k++) {
+                const i = (startAt + k) % subs.length;
+                if (!subs[i].th) pending.push(i);
+            }
+            const total = subs.length;
+            const prog = document.getElementById('translate-progress');
+            const refresh = () => {
+                const done = subs.filter(s => s.th).length;
+                prog.innerText = done >= total ? `🇹🇭 แปลครบ ${total} บรรทัด` : `🇹🇭 แปลแล้ว ${done}/${total}`;
+            };
+            if (!pending.length) { refresh(); return; }
+            refresh();
+
+            let fails = 0, stopped = false;
+            const worker = async () => {
+                while (pending.length && !stopped) {
+                    if (job !== translateJobId) return;
+                    const i = pending.shift();
+                    try {
+                        const th = await translateLine(subs[i].en);
+                        if (job !== translateJobId) return;
+                        subs[i].th = th || subs[i].en;
+                        applyTranslation(i);
+                        fails = 0;
+                        refresh();
+                    } catch (e) {
+                        fails++;
+                        if (fails >= 5) {
+                            stopped = true;
+                            if (job === translateJobId) {
+                                prog.innerText = '⚠️ แปลอัตโนมัติไม่สำเร็จ';
+                                showToast('⚠️ แปลซับอัตโนมัติไม่ได้ (เครือข่ายถูกบล็อก?) — ลองใส่ Gemini key ใน ⚙️');
+                            }
+                        }
+                    }
+                }
+            };
+            worker(); worker(); worker();
+        }
+
+        async function fetchWordDefinition(word, contextSentence) {
+            try {
+                return await callGeminiWithBackoff({
+                    contents: [{ parts: [{ text: `Explain the English word "${word}" in the context of: "${contextSentence}". Provide Thai translation, part of speech, and phonetic reading.` }] }],
+                    generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { pos: { type: 'STRING' }, phonetic: { type: 'STRING' }, th: { type: 'STRING' } }, required: ['pos', 'phonetic', 'th'] } }
+                });
+            } catch (e) {
+                try {
+                    const th = await googleTranslate(word);
+                    return { pos: 'word', phonetic: '', th: th || word };
+                } catch (e2) {
+                    return { pos: 'word', phonetic: '', th: `ไม่สามารถแปลคำว่า "${word}" ได้ในตอนนี้ (ออฟไลน์?)` };
+                }
+            }
+        }
+
+        // ---------- Right pane: tabs ----------
+        function switchRightTab(tabName) {
+            ['search', 'transcript', 'translator', 'flashcards'].forEach((name) => {
+                const pane = document.getElementById(`tab-pane-${name}`);
+                const btn = document.getElementById(`tab-btn-${name}`);
+                const on = name === tabName;
+                pane.style.display = on ? 'flex' : 'none';
+                btn.classList.toggle('border-blue-500', on);
+                btn.classList.toggle('text-blue-400', on);
+                btn.classList.toggle('bg-slate-800/50', on);
+                btn.classList.toggle('border-transparent', !on);
+                btn.classList.toggle('text-slate-400', !on);
+            });
+            if (tabName === 'transcript' && activeSubIndex >= 0) {
+                const row = document.getElementById(`sub-row-${activeSubIndex}`);
+                const list = document.getElementById('transcript-list');
+                if (row && list) list.scrollTo({ top: Math.max(0, row.offsetTop - list.clientHeight / 3) });
+            }
+        }
+
+        function sendCurrentSubToTranslator() {
+            const sub = activeSubtitles[activeSubIndex];
+            if (!sub) return;
+            document.getElementById('translator-input').value = sub.en;
+            switchRightTab('translator');
+            runSmartTranslation();
+        }
+        function analyzeSpecificLine(index) {
+            const sub = activeSubtitles[index];
+            if (!sub) return;
+            document.getElementById('translator-input').value = sub.en;
+            switchRightTab('translator');
+            runSmartTranslation();
+        }
+        function clearTranslatorInput() { document.getElementById('translator-input').value = ''; }
+
+        async function runSmartTranslation() {
+            const inputText = document.getElementById('translator-input').value.trim();
+            if (!inputText) { showToast('⚠️ พิมพ์หรือวางข้อความอังกฤษก่อนนะ'); return; }
+            const loadingEl = document.getElementById('translator-loading');
+            loadingEl.classList.remove('is-hidden');
+            try {
+                const analysis = await callGeminiWithBackoff({
+                    contents: [{ parts: [{ text: `Translate the following English text into natural, fluent Thai, provide a Thai phonetic pronunciation guide, explain the grammar/idioms briefly in Thai, and extract 3-6 key vocabulary items with Thai meanings:\n\n"${inputText}"` }] }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                thaiTranslation: { type: 'STRING' }, thaiPhonetic: { type: 'STRING' }, grammarNote: { type: 'STRING' },
+                                vocabulary: { type: 'ARRAY', items: { type: 'OBJECT', properties: { en: { type: 'STRING' }, pos: { type: 'STRING' }, phonetic: { type: 'STRING' }, th: { type: 'STRING' } }, required: ['en', 'pos', 'phonetic', 'th'] } }
+                            },
+                            required: ['thaiTranslation', 'thaiPhonetic', 'grammarNote', 'vocabulary']
+                        }
+                    }
+                });
+                renderTranslationResult(analysis, inputText);
+            } catch (err) {
+                renderTranslationResult(await buildFallbackAnalysis(inputText), inputText);
+            } finally {
+                loadingEl.classList.add('is-hidden');
+            }
+        }
+
+        async function buildFallbackAnalysis(englishText) {
+            const words = englishText.split(/\s+/).map(w => w.replace(/[^a-zA-Z]/g, '').toLowerCase()).filter(w => w.length > 3);
+            const uniq = [...new Set(words)].slice(0, 5);
+            const vocab = [];
+            for (const w of uniq) {
+                const e = lookupDict(w);
+                if (e) vocab.push({ en: w, pos: e.pos, phonetic: e.phonetic, th: e.th });
+                else {
+                    try { vocab.push({ en: w, pos: 'vocab', phonetic: '', th: await googleTranslate(w) }); } catch (x) {}
+                }
+            }
+            let th;
+            try { th = await googleTranslate(englishText); } catch (e) { th = '(แปลไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ต)'; }
+            return {
+                thaiTranslation: th,
+                thaiPhonetic: '—',
+                grammarNote: 'ยังไม่ได้เชื่อมต่อ Gemini จึงวิเคราะห์ไวยากรณ์เชิงลึกไม่ได้ — ใส่ Gemini API key ที่ปุ่ม ⚙️ เพื่อเปิดใช้ (คำแปลนี้มาจาก Google Translate)',
+                vocabulary: vocab
+            };
+        }
+
+        function renderTranslationResult(data, originalText) {
+            document.getElementById('trans-output-th').innerText = data.thaiTranslation;
+            document.getElementById('trans-output-phonetic').innerText = `🗣️ คำอ่านเทียบเสียงไทย: ${data.thaiPhonetic}`;
+            document.getElementById('trans-output-grammar').innerText = data.grammarNote;
+
+            const container = document.getElementById('trans-vocab-list');
+            container.innerHTML = '';
+            (data.vocabulary || []).forEach((v) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                card.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-en font-bold text-sm text-blue-300">${escapeHtml(v.en)}</span>
+                            <span class="text-[10px] font-mono-code text-slate-400 bg-slate-800 px-1.5 rounded">${escapeHtml(v.pos || 'vocab')}</span>
+                        </div>
+                        <p class="text-[11px] text-sky-400/90 truncate">${escapeHtml(v.phonetic || '')}</p>
+                        <p class="text-xs text-slate-200 mt-0.5">${escapeHtml(v.th)}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0"></div>`;
+                const actions = card.lastElementChild;
+                const speak = document.createElement('button');
+                speak.type = 'button'; speak.textContent = '🔊'; speak.title = 'ฟังเสียง';
+                speak.className = 'w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-300 flex items-center justify-center cursor-pointer';
+                speak.onclick = () => speakEnglishText(v.en);
+                const add = document.createElement('button');
+                add.type = 'button'; add.textContent = '+'; add.title = 'บันทึกเข้า Flashcards';
+                add.className = 'w-7 h-7 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-xs text-emerald-300 hover:text-white flex items-center justify-center cursor-pointer';
+                add.onclick = () => addWordToFlashcards({ en: v.en, pos: v.pos || 'vocab', phonetic: v.phonetic || '', th: v.th, example: originalText });
+                actions.appendChild(speak); actions.appendChild(add);
+                container.appendChild(card);
+            });
+        }
+
+        function copyTranslationResult() {
+            const text = document.getElementById('trans-output-th').innerText;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast('📋 คัดลอกแล้ว')).catch(() => legacyCopy(text));
+            } else legacyCopy(text);
+        }
+        function legacyCopy(text) {
+            const t = document.createElement('textarea');
+            t.value = text; document.body.appendChild(t); t.select();
+            document.execCommand('copy'); document.body.removeChild(t);
+            showToast('📋 คัดลอกแล้ว');
+        }
+
+        // =====================================================================
+        // 10. YOUTUBE SEARCH (Data API if key set, else public mirrors)
+        // =====================================================================
+        async function searchViaDataApi(q, key) {
+            const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=24&safeSearch=moderate&videoEmbeddable=true&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(key);
+            const d = await fetchJson(url, 9000);
+            const items = (d.items || []).filter(i => i.id && i.id.videoId).map(i => ({
+                id: i.id.videoId,
+                title: decodeEntities(i.snippet.title || ''),
+                channel: i.snippet.channelTitle || '',
+                duration: null
+            }));
+            if (!items.length) throw new Error('empty');
+            return items;
+        }
+        async function searchViaPiped(base, q) {
+            const d = await fetchJson(`${base}/search?q=${encodeURIComponent(q)}&filter=videos`, 8000);
+            const items = (d.items || []).filter(i => i.url && i.url.indexOf('watch?v=') !== -1).map(i => ({
+                id: new URLSearchParams(i.url.split('?')[1]).get('v'),
+                title: i.title, channel: i.uploaderName || '', duration: i.duration > 0 ? i.duration : null
+            }));
+            if (!items.length) throw new Error('empty');
+            return items;
+        }
+        async function searchViaInvidious(base, q) {
+            const d = await fetchJson(`${base}/api/v1/search?q=${encodeURIComponent(q)}&type=video`, 8000);
+            const items = (Array.isArray(d) ? d : []).filter(i => i.videoId).map(i => ({
+                id: i.videoId, title: i.title, channel: i.author || '', duration: i.lengthSeconds > 0 ? i.lengthSeconds : null
+            }));
+            if (!items.length) throw new Error('empty');
+            return items;
+        }
+        async function searchYouTube(q) {
+            const s = getSettings();
+            if (s.ytKey) {
+                try { return await searchViaDataApi(q, s.ytKey); }
+                catch (e) { showToast('⚠️ YouTube API key ใช้ไม่ได้ (เกินโควตา/ไม่ถูกต้อง) — ลองช่องทางสำรอง…'); }
+            }
+            return Promise.any([
+                ...PIPED_INSTANCES.map(b => searchViaPiped(b, q)),
+                ...INVIDIOUS_INSTANCES.map(b => searchViaInvidious(b, q))
+            ]);
+        }
+
+        function runSearchFromPane() {
+            const q = document.getElementById('search-input').value.trim();
+            if (!q) return;
+            runSearch(q);
+        }
+
+        async function runSearch(q) {
+            const status = document.getElementById('search-status');
+            const grid = document.getElementById('search-results');
+            document.getElementById('search-input').value = q;
+            document.getElementById('home-sections').classList.add('is-hidden');
+            grid.innerHTML = '';
+            status.textContent = `⏳ กำลังค้นหา “${q}”…`;
+            try {
+                const items = await searchYouTube(q);
+                status.textContent = `พบ ${items.length} วิดีโอสำหรับ “${q}” • คลิกเพื่อเล่นในหน้านี้ทันที`;
+                items.forEach(it => grid.appendChild(buildVideoCard(it)));
+            } catch (e) {
+                status.innerHTML = '';
+                const msg = document.createElement('div');
+                msg.className = 'bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs rounded-xl p-3 leading-relaxed';
+                msg.innerHTML = 'ค้นหาไม่สำเร็จ — เซิร์ฟเวอร์ค้นหาสาธารณะอาจล่มหรือถูกบล็อก<br>วิธีแก้ที่เสถียรที่สุด: ใส่ <b>YouTube Data API key</b> ที่ปุ่ม ⚙️ (ฟรี) หรือวางลิงก์วิดีโอที่ช่องด้านบนได้เลย';
+                status.appendChild(msg);
+            }
+        }
+
+        function buildVideoCard(it) {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 rounded-xl overflow-hidden transition cursor-pointer';
+            const dur = it.duration ? `<span class="absolute bottom-1.5 right-1.5 bg-black/80 text-white text-[10px] font-mono-code px-1.5 py-0.5 rounded">${formatDuration(it.duration)}</span>` : '';
+            card.innerHTML = `
+                <div class="relative aspect-video bg-slate-800">
+                    <img src="https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg" alt="" loading="lazy" class="w-full h-full object-cover">
+                    ${dur}
+                </div>
+                <div class="p-2.5">
+                    <p class="text-xs sm:text-[13px] font-semibold text-slate-100 clamp-2 leading-snug">${escapeHtml(it.title)}</p>
+                    <p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHtml(it.channel || '')}</p>
+                </div>`;
+            card.onclick = () => {
+                openVideo(it.id, { title: it.title, autoplay: true });
+                switchRightTab('transcript');
+            };
+            return card;
+        }
+
+        function formatDuration(sec) {
+            sec = Math.floor(sec);
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+            return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+        }
+
+        function renderHome() {
+            const chips = document.getElementById('search-chips');
+            chips.innerHTML = '';
+            SEARCH_CHIPS.forEach(([label, q]) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = label;
+                b.className = 'text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-full cursor-pointer';
+                b.onclick = () => runSearch(q);
+                chips.appendChild(b);
+            });
+
+            const fg = document.getElementById('featured-grid');
+            fg.innerHTML = '';
+            Object.keys(VIDEO_PRESETS).forEach((k) => {
+                const p = VIDEO_PRESETS[k];
+                const card = buildVideoCard({ id: p.videoId, title: p.title, channel: p.category });
+                card.onclick = () => loadPreset(k);
+                fg.appendChild(card);
+            });
+            renderHistory();
+        }
+
+        // ---------- History ----------
+        function getHistory() {
+            try { return JSON.parse(localStorage.getItem('dualsub_history_v1') || '[]') || []; } catch (e) { return []; }
+        }
+        function addHistory(id, title) {
+            let h = getHistory().filter(x => x.id !== id);
+            const old = getHistory().find(x => x.id === id);
+            h.unshift({ id, title: title || (old && old.title) || ('YouTube • ' + id) });
+            h = h.slice(0, 12);
+            try { localStorage.setItem('dualsub_history_v1', JSON.stringify(h)); } catch (e) {}
+            renderHistory();
+        }
+        function updateHistoryTitle(id, title) {
+            const h = getHistory();
+            const it = h.find(x => x.id === id);
+            if (it && it.title !== title) {
+                it.title = title;
+                try { localStorage.setItem('dualsub_history_v1', JSON.stringify(h)); } catch (e) {}
+                renderHistory();
+            }
+        }
+        function clearHistory() {
+            try { localStorage.removeItem('dualsub_history_v1'); } catch (e) {}
+            renderHistory();
+        }
+        function renderHistory() {
+            const h = getHistory();
+            const block = document.getElementById('history-block');
+            const grid = document.getElementById('history-grid');
+            grid.innerHTML = '';
+            block.classList.toggle('is-hidden', !h.length);
+            h.forEach(it => grid.appendChild(buildVideoCard({ id: it.id, title: it.title, channel: '' })));
+        }
+
+        // =====================================================================
+        // 11. IMPORT SRT / VTT / PLAIN TEXT
+        // =====================================================================
+        function toggleImportModal(show) {
+            document.getElementById('import-modal').classList.toggle('is-hidden', !show);
+        }
+
+        function processImportedSubtitles() {
+            const raw = document.getElementById('import-srt-textarea').value.trim();
+            if (!raw) { showToast('⚠️ วางข้อความซับไตเติลก่อนกดสร้างนะ'); return; }
+            const entries = parseSrtOrPlainText(raw);
+            if (!entries.length) { showToast('⚠️ อ่านรูปแบบซับไม่ออก'); return; }
+            captionToken++;
+            activeSubtitles = prepareSubs(entries);
+            activeSubIndex = -1;
+            renderTranscriptList();
+            setActiveSubtitle(0, false, activeSubtitles[0].start);
+            setBadge('📥 ซับที่นำเข้าเอง • แปลไทยอัตโนมัติ');
+            setCaptionStatus(`✅ นำเข้า ${activeSubtitles.length} บรรทัด`);
+            toggleImportModal(false);
+            startTranslation();
+            switchRightTab('transcript');
+        }
+
+        function parseSrtOrPlainText(raw) {
+            if (/WEBVTT/.test(raw.slice(0, 20)) || /\d{2}:\d{2}\.\d{3}\s*-->/.test(raw)) {
+                const v = parseVtt(raw);
+                if (v.length) return v;
+            }
+            const srtRegex = /(\d+)\s+(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s+([\s\S]*?)(?=\n\s*\n|\n\d+\s+\d{2}:|$)/g;
+            const results = [];
+            let match;
+            while ((match = srtRegex.exec(raw)) !== null) {
+                const text = cleanCueText(match[4].replace(/\r?\n/g, ' '));
+                if (text) results.push({ start: vttTime(match[2]), end: vttTime(match[3]), en: text });
+            }
+            if (results.length) return results;
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            return lines.map((line, i) => ({ start: i * 5, end: (i + 1) * 5, en: line }));
+        }
+
+        // =====================================================================
+        // 12. FLASHCARDS
+        // =====================================================================
+        function addWordToFlashcards(wordObj) {
+            if (savedVocabList.some(item => item.en.toLowerCase() === wordObj.en.toLowerCase())) {
+                showToast(`ℹ️ “${wordObj.en}” อยู่ในคลังแล้ว`);
+                return;
+            }
+            savedVocabList.unshift(wordObj);
+            localStorage.setItem('dualsub_vocab_v1', JSON.stringify(savedVocabList));
+            currentCardIdx = 0;
+            renderFlashcardsUI();
+            showToast(`✅ บันทึก “${wordObj.en}” แล้ว`);
+        }
+        function removeWordFromFlashcards(index) {
+            savedVocabList.splice(index, 1);
+            localStorage.setItem('dualsub_vocab_v1', JSON.stringify(savedVocabList));
+            if (currentCardIdx >= savedVocabList.length) currentCardIdx = Math.max(0, savedVocabList.length - 1);
+            renderFlashcardsUI();
+        }
+        function renderFlashcardsUI() {
+            document.getElementById('vocab-count-badge').innerText = savedVocabList.length;
+            const tableEl = document.getElementById('saved-vocab-table');
+            tableEl.innerHTML = '';
+            if (!savedVocabList.length) {
+                document.getElementById('fc-pos').innerText = '—';
+                document.getElementById('fc-word-en').innerText = 'No Words Yet';
+                document.getElementById('fc-phonetic').innerText = 'คลิกคำในซับไตเติลเพื่อบันทึก';
+                document.getElementById('fc-word-th').innerText = 'ยังไม่มีคำศัพท์ที่บันทึกไว้';
+                document.getElementById('fc-example').innerText = '';
+                document.getElementById('flashcard-progress').innerText = '0 / 0';
+                return;
+            }
+            const card = savedVocabList[currentCardIdx];
+            document.getElementById('fc-pos').innerText = card.pos || 'vocab';
+            document.getElementById('fc-word-en').innerText = card.en;
+            document.getElementById('fc-phonetic').innerText = card.phonetic || '';
+            document.getElementById('fc-word-th').innerText = card.th;
+            document.getElementById('fc-example').innerText = card.example ? `“${card.example}”` : '';
+            document.getElementById('flashcard-progress').innerText = `${currentCardIdx + 1} / ${savedVocabList.length}`;
+            document.getElementById('flashcard-inner').classList.remove('is-flipped');
+
+            savedVocabList.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-en font-bold text-sm text-sky-300">${escapeHtml(item.en)}</span>
+                            <span class="text-[10px] font-mono-code text-slate-400">${escapeHtml(item.pos || '')}</span>
+                        </div>
+                        <p class="text-xs text-slate-300 truncate">${escapeHtml(item.th)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0"></div>`;
+                const actions = row.lastElementChild;
+                const sp = document.createElement('button');
+                sp.type = 'button'; sp.textContent = '🔊';
+                sp.className = 'text-xs bg-slate-800 hover:bg-slate-700 text-blue-300 px-2 py-1 rounded-lg cursor-pointer';
+                sp.onclick = () => speakEnglishText(item.en);
+                const del = document.createElement('button');
+                del.type = 'button'; del.textContent = '✕'; del.title = 'ลบ';
+                del.className = 'text-xs text-slate-500 hover:text-rose-400 px-1.5 py-1 cursor-pointer';
+                del.onclick = () => removeWordFromFlashcards(idx);
+                actions.appendChild(sp); actions.appendChild(del);
+                tableEl.appendChild(row);
+            });
+        }
+        function flipFlashcard() { document.getElementById('flashcard-inner').classList.toggle('is-flipped'); }
+        function nextFlashcard() { if (!savedVocabList.length) return; currentCardIdx = (currentCardIdx + 1) % savedVocabList.length; renderFlashcardsUI(); }
+        function prevFlashcard() { if (!savedVocabList.length) return; currentCardIdx = (currentCardIdx - 1 + savedVocabList.length) % savedVocabList.length; renderFlashcardsUI(); }
+        function speakFlashcardWord() { if (savedVocabList[currentCardIdx]) speakEnglishText(savedVocabList[currentCardIdx].en); }
+
+        // =====================================================================
+        // 13. UTILITIES
+        // =====================================================================
+        function speakEnglishText(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US'; u.rate = 0.95;
+            window.speechSynthesis.speak(u);
+        }
+        function formatSeconds(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+            return (h ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+        }
+        let toastTimeout = null;
+        function showToast(message) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-text').innerText = message;
+            banner.classList.remove('is-hidden');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => banner.classList.add('is-hidden'), 3800);
+        }
+        function escapeHtml(str) {
+            return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            const tag = ((e.target && e.target.tagName) || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); stepSubtitle(-1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); stepSubtitle(1); }
+            else if (e.key === 'l' || e.key === 'L') toggleLoopCurrentLine();
+            else if (e.key === 'f' || e.key === 'F') toggleStageFullscreen();
+            else if (e.key === 'c' || e.key === 'C') cycleOverlayMode();
+        });
+
+        window.addEventListener('resize', updateHeaderHeight);
+
+        // ---------- Init ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            updateHeaderHeight();
+            let layout = 'wide';
+            try { layout = localStorage.getItem('dualsub_layout') || 'wide'; } catch (e) {}
+            setLayoutMode(['normal', 'wide', 'cinema'].includes(layout) ? layout : 'wide');
+            setPlaybackSpeed(1);
+            renderHome();
+            renderFlashcardsUI();
+            switchRightTab('search');
+            const p = VIDEO_PRESETS.ted;
+            openVideo(p.videoId, { title: p.title, category: p.category, demoSubs: p.subtitles, autoplay: false });
+        });
+    </script>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
